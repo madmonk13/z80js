@@ -4,7 +4,7 @@
 // the current app) and falls back to the cache when offline. ROM sets under
 // roms/ aren't cached here: games kept on the device live in IndexedDB.
 
-const CACHE = 'z80js-cccc03cac0e7';
+const CACHE = 'z80js-880f2fced0ee';
 const FILES = [
   "./",
   "favicon-32.png",
@@ -143,6 +143,7 @@ const FILES = [
   "src/emu/zaxxon.js",
   "src/input-mode.js",
   "src/input.js",
+  "src/install.js",
   "src/library.js",
   "src/main.js",
   "src/render/screen2d.js",

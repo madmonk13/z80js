@@ -451,6 +451,12 @@ Screen" on iOS, "Install app" in Chrome). Games kept on the device stay availabl
 streamed from a server's `roms/` folder need that server. When online it always loads the current
 version from the network first, and the cache follows.
 
+**Install** (in Settings, next to the title) installs it as an app where the browser allows that
+from a page (Chrome, Edge and other Chromium browsers, on computers and Android). Safari can't be
+asked by a page, so there the button says how: Share › Add to Home Screen on iPhone and iPad, or
+File › Add to Dock on a Mac. It's hidden in browsers that can't install apps (Firefox) and once
+the app is installed.
+
 Service workers only run on **https** or **localhost**: serving the folder over plain http to a
 phone on the LAN works, but without offline support. `sw.js` is generated: `npm start` rebuilds it,
 or run `npm run sw` after changing files, and commit it with them.
@@ -740,3 +746,17 @@ flowchart LR
   main CPU reads an unconnected address that returns random data on the real board (MAME does the
   same); z80js returns a pseudo-random value.
 - Upright cabinets only (no cocktail flip); coinage is fixed at 1 coin, 1 credit.
+
+## More emulators
+
+z80js is one of a family of touch-first emulators, all plain JavaScript web apps with no
+dependencies that install and work offline:
+
+| App | Plays |
+|---|---|
+| [6502js](https://github.com/madmonk13/2600touch) | Atari 2600 |
+| [2A03js](https://github.com/madmonk13/2A03js) | NES / Famicom |
+| [SM83js](https://github.com/madmonk13/SM83js) | Game Boy and Game Boy Color |
+| [P8js](https://github.com/madmonk13/P8js) | PICO-8 carts |
+| [5124js](https://github.com/madmonk13/5124js) | Sega Master System and Game Gear |
+| [68Kjs](https://github.com/madmonk13/68Kjs) | Sega Mega Drive / Genesis |

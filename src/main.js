@@ -10,6 +10,7 @@ import { store, readRomFile, withLoading, toast } from './shared.js';
 import { library, renderLibrary, server, romId } from './library.js';
 import { TouchControls } from './touch.js';
 import { registerServiceWorker } from './sw-update.js';
+import { setupInstall } from './install.js';
 
 const $ = (id) => document.getElementById(id);
 const SOUND_RATE = 48000;        // every board's sound source runs at this rate
@@ -830,3 +831,4 @@ Object.defineProperty(window, 'board', { get: () => board });
 // version shows an update screen while it installs. Browsers only allow it on
 // https or localhost.
 registerServiceWorker('z80js');
+setupInstall($('installBtn'), (msg) => toast(msg, { info: true }));
