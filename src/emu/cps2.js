@@ -172,7 +172,7 @@ export class CPS2 extends CPS1 {
     for (let line = 0; line < LINES; line++) {
       if (line === this.line1 || line === this.line2) this.cpu.irq = Math.max(this.cpu.irq, 4);
       if (line === 256 - 16 + TOP) {             // vertical blank
-        this.render();
+        if (!this.skipVideo) this.render();
         this.priCtrl = this.objOut[2];
         this.objBuf2.set(this.objBank ? this.obj2 : this.obj1);
         this.cpu.irq = 2;

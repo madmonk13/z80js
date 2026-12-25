@@ -117,7 +117,7 @@ export class RallyX {
     for (let line = 0; line < LINES; line++) {
       if (line === VBLANK_LINE) {
         if (this.irqEnable) this.cpu.irq = true;     // held until the program acknowledges it
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       this.cpu.run(LINE_CYCLES);
       this.wsg.line(this.explosion > 0);

@@ -212,7 +212,7 @@ export class DoubleDragon {
     const dt = 1 / REFRESH / LINES, samples = RATE / REFRESH / LINES, ticks = ADPCM_RATE / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
       if (line === 0) this.vblank = 0;
-      if (line === 240) { this.render(); this.cpu.nmi(); this.vblank = 0x08; }
+      if (line === 240) { if (!this.skipVideo) this.render(); this.cpu.nmi(); this.vblank = 0x08; }
       if (line % 16 === 7) this.cpu.firq = true;
       // The MCU and the main CPU trade the sprite list, so they run in small steps together.
       for (let s = 0; s < 4; s++) {

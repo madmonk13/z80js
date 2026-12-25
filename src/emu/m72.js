@@ -327,11 +327,11 @@ export class M72 {
       if (this.z80Held) this.zCarry = 0;
       else this.zCarry -= this.snd.run(Math.floor(this.zCarry));
       this.ym.timers(dt);
-      this.drawLine(line);
+      if (!this.skipVideo) this.drawLine(line);
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    if (this.rotated) rotate270(this.native, W, H, this.frame);
+    if (this.rotated && !this.skipVideo) rotate270(this.native, W, H, this.frame);
   }
 
   // ---------------------------------------------------------------- video
@@ -400,10 +400,11 @@ export class M72 {
       for (let x = 0; x < W;) {
         const mx = (x + LEFT + scx) & span;
         this.tileAt(layer, mx, my);
-        const run = Math.min(8 - (mx & 7), W - x), base = this.tBase, fx = this.tFx, col = this.tCol, group = this.tGroup, pix = this.tPix;
+        const run = Math.min(8 - (mx & 7), W - x), base = this.tBase, fx = this.tFx, col = this.tCol, pix = this.tPix;
+        const split = SPLIT[layer - 1], g = this.tGroup * 16;
         for (let k = 0; k < run; k++, x++) {
           const px = (mx + k) & 7, pen = pix[base + (fx ? 7 - px : px)];
-          const s = this.split(layer, pen, group);
+          const s = split[g + pen];
           if (s === 1) out[o + x] = pal[col + pen];
           else if (s === 2) { high[x] = pal[col + pen]; hasHigh[x] = 1; if (layer === 2) out[o + x] = pal[col]; }
         }
@@ -417,14 +418,15 @@ export class M72 {
 
   drawSprites(ram, pix, sy, o, single) {
     const out = this.native, pal = this.palette, count = pix.length / 256;
-    const wd = (i) => ram[i * 2] | (ram[i * 2 + 1] << 8);
     for (let offs = 0; offs < 0x200;) {
-      const attr = wd(offs + 2), code = wd(offs + 1);
+      // Most sprites miss the line: test that from the attribute and y words before anything else.
+      const attr = word(ram, offs + 2);
       const w = single ? 1 : 1 << ((attr >> 14) & 3), h = 1 << ((attr >> 12) & 3);
-      const sx = -256 + (wd(offs + 3) & 0x3FF), top = 512 - (wd(offs) & 0x1FF) - 16 * h;
-      const fx = attr & 0x800, fy = attr & 0x400, col = (attr & 15) * 16;
+      const top = 512 - (word(ram, offs) & 0x1FF) - 16 * h;
       const rowInBlock = (sy - top) & 0x1FF;
       if (rowInBlock < 16 * h) {
+        const code = word(ram, offs + 1), sx = -256 + (word(ram, offs + 3) & 0x3FF);
+        const fx = attr & 0x800, fy = attr & 0x400, col = (attr & 15) * 16;
         const ty = rowInBlock >> 4, py = rowInBlock & 15;
         for (let x = 0; x < w; x++) {
           let c = code + (fx ? 8 * (w - 1 - x) : 8 * x) + (fy ? h - 1 - ty : ty);
@@ -442,6 +444,12 @@ export class M72 {
     }
   }
 }
+
+// A little-endian word of sprite RAM.
+const word = (ram, i) => ram[i * 2] | (ram[i * 2 + 1] << 8);
+
+// split() as tables, [layer - 1][group * 16 + pen], for the line drawing.
+const SPLIT = [1, 2].map((layer) => Uint8Array.from({ length: 48 }, (_, i) => M72.prototype.split(layer, i & 15, i >> 4)));
 
 // ---------------------------------------------------------------- the games
 

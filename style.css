@@ -305,6 +305,9 @@ button.pill.held { background: var(--accent); color: var(--accent-ink); }
 .sheet-head .install { display: inline-flex; align-items: center; gap: 6px; margin: 0 10px 0 auto; padding: 6px 12px; font-weight: 600; }
 .sheet-head .install[hidden] { display: none; }
 .sheet h1 span { color: var(--accent-text); }
+.app-version { margin: 0 auto 0 12px; color: var(--dim); font-size: 11px; line-height: 1.35; white-space: nowrap; }
+.app-version span { display: block; }
+.sheet-head .app-version + .install { margin-left: 0; }
 .sheet section { padding: 14px 0; border-top: 1px solid var(--line); }
 .sheet h2 {
   margin: 0 0 10px;

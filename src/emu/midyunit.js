@@ -485,7 +485,7 @@ export class MidwayYUnit {
   scanout(line, p) {
     const y = line - p.veblnk;
     const W = this.W, H = this.H, k = this.constructor;
-    if (y >= 0 && y < H) {
+    if (y >= 0 && y < H && !this.skipVideo) {
       const out = this.frame, o = y * W, pal = this.palette, vr = this.vram, four = k.fourBit, eight = k.zunit;
       const row = (p.rowaddr & 0x1FF) * 512;
       let col = p.coladdr << 1;

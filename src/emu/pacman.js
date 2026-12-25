@@ -6,6 +6,7 @@
 import { Z80 } from './z80.js';
 import { WSG } from './wsg.js';
 import { AY8910 } from './ay8910.js';
+import { SN76489 } from './sn76489.js';
 import { SoundMix, RATE } from './mixer.js';
 import { decodeTiles, promPalette, rotate90, rotate270, run } from './video.js';
 import { capture, apply } from './state.js';
@@ -131,7 +132,7 @@ export class PacMan {
     for (let line = 0; line < LINES; line++) {
       if (line === VBLANK_LINE) {
         if (this.irqEnable) cpu.irq = true;
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       cpu.run(LINE_CYCLES);
       this.wsg.line(false);
@@ -196,6 +197,15 @@ PacMan.switches = [
   { id: 'bonus', label: 'Bonus life', options: [['10K', 0x00], ['15K', 0x10], ['20K', 0x20], ['None', 0x30]], default: 0x00 },
   { id: 'difficulty', label: 'Difficulty', options: [['Normal', 0x40], ['Hard', 0x00]], default: 0x40 },
 ];
+
+// Snake: z80js's own game, a homebrew set for this board (src/snake), built into the app.
+export class Snake extends PacMan {
+  applySwitches() { this.dsw1 = 0xFF; }
+}
+Snake.id = 'snake';
+Snake.title = 'Snake';
+Snake.builtIn = true;            // comes with the app: not one of the games to add a set for
+Snake.switches = [];
 
 export function defaultSwitches(list) {
   return Object.fromEntries(list.map((s) => [s.id, s.default]));
@@ -674,7 +684,7 @@ export class DreamShopper extends PacManBoardGame {
   runFrame() {
     const cpu = this.cpu, perLine = RATE / this.refresh / 264;
     for (let line = 0; line < 264; line++) {
-      if (line === 224) { cpu.nmi(); this.render(); }
+      if (line === 224) { cpu.nmi(); if (!this.skipVideo) this.render(); }
       cpu.run(192);
       this.sampleCarry += perLine;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
@@ -688,3 +698,20 @@ DreamShopper.switches = [
   { id: 'bonus', label: 'Bonus', options: [['30000', 0x08], ['50000', 0x04], ['70000', 0x00], ['None', 0x0C]], default: 0x0C },
 ];
 DreamShopper.dsw = (v) => [0xC3 | v.lives | v.bonus, 0xFF];
+
+// Van-Van Car (1983, Sanritsu): Dream Shopper's board with two SN76489s (ports 1 and 2) for sound.
+export class VanVanCar extends DreamShopper {
+  constructor(roms) {
+    super(roms);
+    this.sn = [new SN76489(1789750), new SN76489(1789750)];
+    this.sound = new SoundMix(this.sn, 1);
+  }
+  out(port, v) {
+    const p = port & 0xFF;
+    if (p === 1) this.sn[0].write(v);
+    else if (p === 2) this.sn[1].write(v);
+  }
+}
+VanVanCar.id = 'vanvan'; VanVanCar.title = 'Van-Van Car';
+VanVanCar.switches = DreamShopper.switches;
+VanVanCar.dsw = DreamShopper.dsw;

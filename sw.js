@@ -4,7 +4,7 @@
 // the current app) and falls back to the cache when offline. ROM sets under
 // roms/ aren't cached here: games kept on the device live in IndexedDB.
 
-const CACHE = 'z80js-880f2fced0ee';
+const CACHE = 'z80js-744a0920937b';
 const FILES = [
   "./",
   "favicon-32.png",
@@ -149,9 +149,12 @@ const FILES = [
   "src/render/screen2d.js",
   "src/render/vector.js",
   "src/shared.js",
+  "src/snake/snake.asm",
+  "src/snake/snake.zip",
   "src/sw-update.js",
   "src/touch.js",
   "src/unzip.js",
+  "src/version.js",
   "style.css"
 ];
 const BUNDLED = new Set([]);

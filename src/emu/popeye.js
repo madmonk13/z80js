@@ -42,7 +42,8 @@ export class Popeye {
     this.refresh = 60;
     this.controls = 'four-way';
     this.buttons = 1;
-    this.main = Uint8Array.from({ length: 0x8000 }, (_, i) => swap(roms.main[swap(i, ADDR) ^ 0x3F], DATA));
+    const crypt = this.constructor.crypt || { addr: ADDR, xor: 0x3F };
+    this.main = Uint8Array.from({ length: 0x8000 }, (_, i) => swap(roms.main[swap(i, crypt.addr) ^ crypt.xor] ?? 0xFF, DATA));
     this.ram = new Uint8Array(0x1000);         // 8000-8FFF; 8C00-8C02 background position, 8C03 palette bank, 8C04- sprites
     this.vram = new Uint8Array(0x800);         // A000-A3FF codes, A400-A7FF colors
     this.bitmap = new Uint8Array(0x2000);      // C000-DFFF: one color per 8x4 block, 64 blocks across
@@ -53,10 +54,11 @@ export class Popeye {
     this.sound = new AY8910(2000000, (port) => (port === 0 ? this.portA() : 0xFF), 2);
     this.sound.portOut = (port, v) => { if (port === 1) this.dswBit = (v >> 1) & 7; };
 
+    this.spriteCount = roms.sprites.length / 64;
     this.charPix = decodeTiles(roms.chars, { count: 256, width: 8, height: 8, planes: [0], xs: run(7, 8, -1), ys: run(0, 8, 8), size: 64 });
     const q = roms.sprites.length / 4 * 8;
     this.spritePix = decodeTiles(roms.sprites, {
-      count: 512, width: 16, height: 16, planes: [0, q * 2],
+      count: roms.sprites.length / 64, width: 16, height: 16, planes: [0, q * 2],
       xs: [...run(q + 7, 8, -1), ...run(7, 8, -1)], ys: run(15 * 8, 16, -8), size: 128,
     });
     // Text color i is stored at i with address bits 3 and 4 tied together.
@@ -134,7 +136,7 @@ export class Popeye {
   runFrame() {
     for (let line = 0; line < LINES; line++) {
       // The NMI is gated by bit 0 of the CPU's I register (the board decodes it).
-      if (line === VBLANK_LINE) { this.render(); if (this.cpu.i & 1) this.cpu.nmi(); }
+      if (line === VBLANK_LINE) { if (!this.skipVideo) this.render(); if (this.cpu.i & 1) this.cpu.nmi(); }
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.sampleCarry += SAMPLES_PER_LINE;
@@ -165,7 +167,7 @@ export class Popeye {
     for (let offs = 0xC04; offs < 0xE80; offs += 4) {
       if (!ram[offs]) continue;
       const b2 = ram[offs + 2], b3 = ram[offs + 3];
-      const code = ((b2 & 0x7F) + ((b3 & 0x10) << 3) + ((b3 & 0x04) << 6)) ^ 0x1FF;
+      const code = (((b2 & 0x7F) + ((b3 & 0x10) << 3) + ((b3 & 0x04) << 6)) ^ 0x1FF) % this.spriteCount;
       const col = ((b3 & 7) + pbank) * 4, flipX = b2 & 0x80, flipY = b3 & 0x08;
       const sx = 2 * ram[offs] - 8, sy = 2 * (256 - ram[offs + 1]) - TOP;
       for (let y = 0; y < 16; y++) {
@@ -201,4 +203,24 @@ Popeye.switches = [
   { id: 'lives', label: 'Lives', options: [['1', 0x03], ['2', 0x02], ['3', 0x01], ['4', 0x00]], default: 0x01 },
   { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x0C], ['Medium', 0x08], ['Hard', 0x04], ['Hardest', 0x00]], default: 0x0C },
   { id: 'bonus', label: 'Bonus', options: [['40K', 0x30], ['60K', 0x20], ['80K', 0x10], ['None', 0x00]], default: 0x30 },
+];
+
+// Sky Skipper (1981): Popeye's board in its earlier form, with the program
+// scrambled differently (other address lines swapped, XORed with FC), half
+// the sprite graphics, and an 8-way stick.
+export class SkySkipper extends Popeye {
+  constructor(roms) { super(roms); this.controls = 'eight-way'; this.fireName = 'Bomb'; }
+  // DSW0: 1 coin 1 credit. DSW1: lives, difficulty, bonus, upright.
+  applySwitches(v) {
+    this.dsw0 = 0x7F;
+    this.dsw1 = v.lives | v.difficulty | v.bonus | 0x40;
+  }
+}
+SkySkipper.crypt = { addr: [15, 14, 13, 12, 11, 10, 8, 7, 0, 1, 2, 4, 5, 9, 3, 6], xor: 0xFC };
+SkySkipper.id = 'skyskipr';
+SkySkipper.title = 'Sky Skipper';
+SkySkipper.switches = [
+  { id: 'lives', label: 'Lives', options: [['1', 0x03], ['2', 0x02], ['3', 0x01], ['4', 0x00]], default: 0x01 },
+  { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x1C], ['Medium', 0x14], ['Medium hard', 0x0C], ['Hard', 0x04]], default: 0x0C },
+  { id: 'bonus', label: 'Bonus life', options: [['15,000', 0x20], ['30,000', 0x00]], default: 0x20 },
 ];

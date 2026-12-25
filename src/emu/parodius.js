@@ -165,7 +165,7 @@ export class Parodius {
     const mainLine = CPU_CLOCK / REFRESH / LINES, soundLine = SOUND_CLOCK / REFRESH / LINES;
     const samples = RATE / REFRESH / LINES, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK) { if (this.tiles.irqEnabled) this.cpu.irq = true; this.render(); }
+      if (line === VBLANK) { if (this.tiles.irqEnabled) this.cpu.irq = true; if (!this.skipVideo) this.render(); }
       this.cycleCarry += mainLine;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.ym.timers(dt);

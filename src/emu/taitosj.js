@@ -331,10 +331,12 @@ export class TaitoSJ {
     return { pix: this.spritePix[s[o + 3] & 0x40 ? 1 : 0], code: s[o + 3] & 0x3F, flipX: s[o + 2] & 1, flipY: s[o + 2] & 2 };
   }
 
+  // (Collisions are found here too, so a frame that isn't shown (skipVideo) still checks them.)
   render() {
     for (let set = 0; set < 2; set++) if (this.dirty[set]) { this.decodeGraphics(set); this.dirty[set] = 0; }
     const ve = this.videoEnable;
     for (let n = 0; n < 3; n++) if (ve & (0x10 << n)) this.setupLayer(n);
+    if (this.skipVideo) { if (ve & 0x80) this.collide(); return; }
     const out = this.native, pal = this.palette;
     out.fill(pal[8 * (this.colorBank[1] & 7)]);
     const colorOf = [this.colorBank[0] & 7, (this.colorBank[0] >> 4) & 7, this.colorBank[1] & 7];
@@ -503,3 +505,42 @@ FrontLine.title = 'Front Line';
 FrontLine.switches = [
   { id: 'lives', label: 'Lives', options: [['3', 0x18], ['4', 0x10], ['5', 0x08], ['6', 0x00]], default: 0x18 },
 ];
+
+// Other games on the board, with the usual inputs and DIP settings (1 coin 1
+// credit, 3 lives). config: rotate (a vertical monitor), the buttons.
+function sjGame(id, title, { rotate = false, buttons = 1, button2 } = {}) {
+  const G = class extends TaitoSJ {
+    constructor(roms) { super(roms); this.controls = 'eight-way'; this.buttons = buttons; if (button2) this.button2 = button2; }
+    setInputs(s) { commonInputs(s, this.ip); }
+    applySwitches() { this.ip[5] = 0x7F; this.ip[6] = 0x00; this.ip[7] = 0xFF; }
+  };
+  G.config = { rotate };
+  G.id = id;
+  G.title = title;
+  G.switches = [];
+  return G;
+}
+
+// Alpine Ski checks a protection device: what it writes to D50F comes back,
+// translated, in the top bits of IN2 (D40B).
+export class AlpineSki extends sjGame('alpine', 'Alpine Ski', { rotate: true }) {
+  read(a) {
+    if (a === 0xD40B) return (this.ip[2] & 0xE1) | this.prot;
+    return super.read(a);
+  }
+  write(a, v) {
+    if (a === 0xD50F) { this.prot = { 0x05: 0x18, 0x07: 0, 0x0C: 0, 0x0F: 0, 0x16: 0x08, 0x1D: 0x18 }[v] ?? v; this.prot &= 0x1E; return; }
+    super.write(a, v);
+  }
+  reset() { super.reset(); this.prot = 0; }
+  saveState() { return { ...super.saveState(), prot: this.prot }; }
+  loadState(s) { super.loadState(s); this.prot = s.prot ?? 0; }
+}
+export const WildWestern = sjGame('wwestern', 'Wild Western', { rotate: true, buttons: 2, button2: 'Jump' });
+export const TimeTunnel = sjGame('timetunl', 'Time Tunnel');
+export const WaterSki = sjGame('waterski', 'Water Ski', { rotate: true });
+export const BioAttack = sjGame('bioatack', 'Bio Attack', { rotate: true });
+export const SeaFighterPoseidon = sjGame('sfposeid', 'Sea Fighter Poseidon', { buttons: 2, button2: 'Bomb' });
+export const SpaceCruiser = sjGame('spacecr', 'Space Cruiser', { rotate: true });
+export const TinStar = sjGame('tinstar', 'The Tin Star', { buttons: 2, button2: 'Button 2' });
+export const HighWayRace = sjGame('hwrace', 'High Way Race', { rotate: true });

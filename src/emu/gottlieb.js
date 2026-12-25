@@ -204,7 +204,7 @@ export class Gottlieb {
         if (!this.speechReady && this.votrax.ready()) { this.speechReady = 1; this.snd.nmi(); }
       }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   render() {
@@ -257,6 +257,9 @@ export class Gottlieb {
 
 export class Qbert extends Gottlieb {}
 Qbert.id = 'qbert'; Qbert.title = 'Q*bert';
+// Faster, Harder, More Challenging Q*bert (Mylstar's 1983 prototype): the same board and chip names.
+export class SuperQbert extends Qbert {}
+SuperQbert.id = 'sqbert'; SuperQbert.title = 'Faster, Harder, More Challenging Q*bert';
 Qbert.diagonal = true;
 Qbert.switches = [{ id: 'demo', label: 'Demo sounds', options: [['On', 0x00], ['Off', 0x01]], default: 0x00 }];
 

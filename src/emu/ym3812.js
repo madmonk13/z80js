@@ -55,6 +55,14 @@ function makeOp() {
 const STATE = ['addr', 'regs', 'ch', 'waveEnable', 'nts', 'depthAm', 'depthVib', 'rhythm', 'drums', 't1', 't2', 'count1',
   'count2', 'timerCtl', 'flags', 'lfoAm', 'lfoVib', 'noise'];
 
+// x % 1 for a phase that has just moved on by a step (x >= 0): subtracting 1 is exact, so
+// this gives the same value as % without the division in the usual case.
+function wrap(x) {
+  if (x < 1) return x;
+  x -= 1;
+  return x < 1 ? x : x % 1;
+}
+
 // An operator's output level from its attenuation, total level, key scaling and tremolo.
 function opLevel(op, kslPos, tremDb) {
   if (op.stage === OFF) return 0;
@@ -186,7 +194,7 @@ export class YM3812 {
       for (let k = 0; k < o.length; k++) {
         const op = o[k];
         this.envelope(op, keycode, dt);
-        op.phase = (op.phase + base * op.mul * (op.vib ? vibMul : 1) * dt) % 1;
+        op.phase = wrap(op.phase + base * op.mul * (op.vib ? vibMul : 1) * dt);
       }
       if (n >= last) continue;
       const o0 = o[0], o1 = o[1];

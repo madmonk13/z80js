@@ -297,7 +297,7 @@ export class MCR3 extends MCR {
       this.sampleCarry += SAMPLES_PER_SLICE;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   // ---------------------------------------------------------------- video
@@ -531,3 +531,45 @@ CraterRaider.config = { clock: 5000000, ssio: true, scroll: true, scrollOffset: 
 CraterRaider.id = 'crater';
 CraterRaider.title = 'Crater Raider';
 CraterRaider.switches = [];
+
+// Demolition Derby (the monoboard version): Sarge's board, four steering
+// wheels read as 6-bit counters in the top of IP1 and IP2 (port 6's bits 6
+// and 7 pick players 1-2 or 3-4), gas and reverse buttons per player.
+export class DemolitionDerby extends MCR3 {
+  constructor(roms) {
+    super(roms);
+    this.controls = 'two-way';
+    this.buttons = 2;
+    this.fireName = 'Gas';
+    this.button2 = 'Reverse';
+    this.dialControl = true;
+    this.dialName = this.moveName = 'Steer';
+    this.wheel = 0;
+  }
+  // The stick turns the wheel too.
+  setInputs(s) {
+    const spin = (s.spin || 0) + (s.right ? 2 : 0) - (s.left ? 2 : 0);
+    if (spin) this.wheel = (this.wheel - Math.round(spin)) & 0x3F;
+    // IP0: coin, starts (bit 4 is the test switch).
+    this.ip[0] = 0xFF & ~((s.coin ? 0x01 : 0) | (s.start1 ? 0x04 : 0) | (s.start2 ? 0x08 : 0));
+    this.ip[1] = 0x03 & ~((s.fire ? 0x01 : 0) | (s.fire2 ? 0x02 : 0));
+    this.ip[2] = 0x03;
+  }
+  inputPort(n) {
+    if (n === 1) return this.ip[1] | ((this.mux ? 0 : this.wheel) << 2);
+    if (n === 2) return this.ip[2];
+    return this.ip[n];
+  }
+  op6(v) {
+    if (v & 0x40) this.mux = 1;
+    if (v & 0x80) this.mux = 0;
+    super.op6(v);
+  }
+  applySwitches(v) { this.ip[3] = 0xC0 | 0x30 | 0x08 | 0x04 | v.difficulty | 0x01; this.ip[4] = 0xFF; }
+}
+DemolitionDerby.config = { clock: 5000000, squeak: 'tcs', rotate: false, board: 'mono' };
+DemolitionDerby.id = 'demoderb';
+DemolitionDerby.title = 'Demolition Derby';
+DemolitionDerby.switches = [
+  { id: 'difficulty', label: 'Difficulty', options: [['Normal', 0x02], ['Harder', 0x00]], default: 0x02 },
+];

@@ -254,7 +254,7 @@ export class NamcoSystem86 {
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
     if (this.copySprites) {                          // the sprite chip copies bytes 4-9 of each entry to 10-15
       const sr = this.spriteRam;
       for (let i = 0x1800; i < 0x2000; i += 16) for (let j = 10; j < 16; j++) sr[i + j] = sr[i + j - 6];

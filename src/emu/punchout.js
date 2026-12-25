@@ -162,7 +162,7 @@ export class PunchOut {
   runFrame() {
     for (let line = 0; line < LINES; line++) {
       if (line === 240) {
-        this.render();
+        if (!this.skipVideo) this.render();
         if (this.nmiOn) this.cpu.nmi();
         if (this.soundOn) this.sub.nmi();
       }

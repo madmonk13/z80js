@@ -157,7 +157,7 @@ export class C1942 {
   runFrame() {
     for (let line = 0; line < LINES; line++) {
       if (line === 112) { this.cpu.irqVector = 0xCF; this.cpu.irq = true; }      // RST 08
-      if (line === 240) { this.cpu.irqVector = 0xD7; this.cpu.irq = true; this.render(); }   // RST 10: vblank
+      if (line === 240) { this.cpu.irqVector = 0xD7; this.cpu.irq = true; if (!this.skipVideo) this.render(); }   // RST 10: vblank
       if (!this.soundReset && line % 66 === 0) this.sndCpu.irq = true;           // four a frame
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));

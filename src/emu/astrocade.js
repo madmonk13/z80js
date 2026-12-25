@@ -301,12 +301,12 @@ export class Astrocade {
       this.lineInterrupt(line);
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
-      if (line < H) this.drawLine(line);
+      if (line < H && !this.skipVideo) this.drawLine(line);
       this.sampleCarry += SAMPLES_PER_LINE;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
     this.frameCount = (this.frameCount + 1) >>> 0;
-    if (this.rotated) rotate270(this.native, W, H, this.frame);
+    if (this.rotated && !this.skipVideo) rotate270(this.native, W, H, this.frame);
   }
 
   drawLine(y) {

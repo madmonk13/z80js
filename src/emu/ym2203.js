@@ -32,6 +32,17 @@ const FALL_TABLE = Float64Array.from({ length: 64 }, (_, r) => (r < 4 ? Infinity
 const FALL_TIME = (r) => FALL_TABLE[r];
 const LN10_20 = Math.LN10 / 20;
 
+// x % 1 for a phase that has just moved on by a step (x >= 0): subtracting 1 is exact, so
+// this gives the same value as % without the division in the usual case.
+function wrap(x) {
+  if (x < 1) return x;
+  x -= 1;
+  return x < 1 ? x : x % 1;
+}
+
+// An envelope rate from a register value and the key scaling.
+const rateOf = (r, ksr) => (r ? Math.min(63, 2 * r + ksr) : 0);
+
 function makeOp() {
   return { dt: 0, mul: 1, tl: 0, ks: 0, ar: 0, dr: 0, sr: 0, sl: 0, rr: 0, phase: 0, att: 96, stage: OFF, out: 0 };
 }
@@ -50,6 +61,9 @@ export class YM2203 {
   loadState(s) { apply(this, FM_STATE, s.fm); this.ssg.loadState(s.ssg); }
 
   reset() {
+    // Caches (not state): each channel's note frequency, each operator's last attenuation and level.
+    this.noteF = new Int32Array(3).fill(-1); this.noteB = new Int32Array(3); this.noteHz = new Float64Array(3);
+    this.ampAtt = new Float64Array(12).fill(NaN); this.ampVal = new Float64Array(12);
     this.addr = 0;
     this.ch = [0, 1, 2].map(() => ({ fnum: 0, block: 0, fb: 0, alg: 0, ops: [makeOp(), makeOp(), makeOp(), makeOp()], fb1: 0, fb2: 0 }));
     this.timerA = 0; this.timerB = 0; this.countA = 0; this.countB = 0; this.timerCtl = 0; this.flags = 0;
@@ -128,35 +142,31 @@ export class YM2203 {
   sample() {
     const dt = 1 / RATE, fs = this.clock / 72;
     let fm = 0;
-    for (const c of this.ch) {
-      // Base frequency: F-number x 2^(block-1) x (FM sample rate) / 2^20.
-      const base = (c.fnum * Math.pow(2, c.block - 1) * fs) / 1048576;
+    for (let n = 0; n < 3; n++) {
+      const c = this.ch[n];
+      // Base frequency: F-number x 2^(block-1) x (FM sample rate) / 2^20, worked out again only when the note changes.
+      if (this.noteF[n] !== c.fnum || this.noteB[n] !== c.block) {
+        this.noteF[n] = c.fnum; this.noteB[n] = c.block; this.noteHz[n] = (c.fnum * Math.pow(2, c.block - 1) * fs) / 1048576;
+      }
+      const base = this.noteHz[n], k = n * 4;
       const keycode = (c.block << 2) | ((c.fnum >> 10) & 1) << 1 | ((c.fnum >> 9) & 1);
       const o = c.ops;
       for (let i = 0; i < 4; i++) this.envelope(o[i], keycode, dt);
       // Operator 1 with feedback, then the algorithm's connections.
       const fbIn = c.fb ? (c.fb1 + c.fb2) * Math.PI * 2 * Math.pow(2, c.fb - 7) : 0;
-      const op = (k, mod) => {
-        const p = o[k];
-        p.phase = (p.phase + base * p.mul * dt) % 1;
-        if (p.stage === OFF) return 0;
-        const amp = Math.exp(-(p.att + p.tl * 0.75) * LN10_20);
-        if (amp < 1e-4) return 0;
-        return SINE[((p.phase * 4096 + (mod / TWO_PI) * 4096) & 4095)] * amp;
-      };
-      const o1 = op(0, fbIn);
+      const o1 = this.op(k + 0, o[0], base, fbIn, dt);
       c.fb2 = c.fb1; c.fb1 = o1;
       const M = 4 * Math.PI;                 // full-scale modulation: two cycles either way
       let out;
       switch (c.alg) {
-        case 0: { const o2 = op(1, o1 * M), o3 = op(2, o2 * M); out = op(3, o3 * M); break; }
-        case 1: { const o2 = op(1, 0), o3 = op(2, (o1 + o2) * M); out = op(3, o3 * M); break; }
-        case 2: { const o2 = op(1, 0), o3 = op(2, o2 * M); out = op(3, (o1 + o3) * M); break; }
-        case 3: { const o2 = op(1, o1 * M), o3 = op(2, 0); out = op(3, (o2 + o3) * M); break; }
-        case 4: { const o2 = op(1, o1 * M), o3 = op(2, 0); out = o2 + op(3, o3 * M); break; }
-        case 5: out = op(1, o1 * M) + op(2, o1 * M) + op(3, o1 * M); break;
-        case 6: out = op(1, o1 * M) + op(2, 0) + op(3, 0); break;
-        default: out = o1 + op(1, 0) + op(2, 0) + op(3, 0);
+        case 0: { const o2 = this.op(k + 1, o[1], base, o1 * M, dt), o3 = this.op(k + 2, o[2], base, o2 * M, dt); out = this.op(k + 3, o[3], base, o3 * M, dt); break; }
+        case 1: { const o2 = this.op(k + 1, o[1], base, 0, dt), o3 = this.op(k + 2, o[2], base, (o1 + o2) * M, dt); out = this.op(k + 3, o[3], base, o3 * M, dt); break; }
+        case 2: { const o2 = this.op(k + 1, o[1], base, 0, dt), o3 = this.op(k + 2, o[2], base, o2 * M, dt); out = this.op(k + 3, o[3], base, (o1 + o3) * M, dt); break; }
+        case 3: { const o2 = this.op(k + 1, o[1], base, o1 * M, dt), o3 = this.op(k + 2, o[2], base, 0, dt); out = this.op(k + 3, o[3], base, (o2 + o3) * M, dt); break; }
+        case 4: { const o2 = this.op(k + 1, o[1], base, o1 * M, dt), o3 = this.op(k + 2, o[2], base, 0, dt); out = o2 + this.op(k + 3, o[3], base, o3 * M, dt); break; }
+        case 5: out = this.op(k + 1, o[1], base, o1 * M, dt) + this.op(k + 2, o[2], base, o1 * M, dt) + this.op(k + 3, o[3], base, o1 * M, dt); break;
+        case 6: out = this.op(k + 1, o[1], base, o1 * M, dt) + this.op(k + 2, o[2], base, 0, dt) + this.op(k + 3, o[3], base, 0, dt); break;
+        default: out = o1 + this.op(k + 1, o[1], base, 0, dt) + this.op(k + 2, o[2], base, 0, dt) + this.op(k + 3, o[3], base, 0, dt);
       }
       fm += out;
     }
@@ -164,13 +174,25 @@ export class YM2203 {
     this.out = (fm * 0.25 + this.ssg.out * 0.5) * this.gain;
   }
 
+  // One operator's output for this sample (k: its slot, channel * 4 + position, for the cached level).
+  op(k, p, base, mod, dt) {
+    p.phase = wrap(p.phase + base * p.mul * dt);
+    if (p.stage === OFF) return 0;
+    // 10^(-att/20), worked out again only when the attenuation has moved.
+    const att = p.att + p.tl * 0.75;
+    let amp;
+    if (this.ampAtt[k] === att) amp = this.ampVal[k];
+    else { amp = Math.exp(-att * LN10_20); this.ampAtt[k] = att; this.ampVal[k] = amp; }
+    if (amp < 1e-4) return 0;
+    return SINE[((p.phase * 4096 + (mod / TWO_PI) * 4096) & 4095)] * amp;
+  }
+
   // Attenuation in dB, moved along by the current stage's rate.
   envelope(p, keycode, dt) {
     if (p.stage === OFF) return;
     const ksr = keycode >> (3 - p.ks);
-    const rate = (r) => (r ? Math.min(63, 2 * r + ksr) : 0);
     if (p.stage === ATTACK) {
-      const r = rate(p.ar);
+      const r = rateOf(p.ar, ksr);
       if (r >= 62) { p.att = 0; p.stage = DECAY; return; }
       // Attack is exponential and much quicker than the falls.
       const t = FALL_TIME(r) / 8;
@@ -179,7 +201,7 @@ export class YM2203 {
       return;
     }
     const sl = p.sl === 15 ? 96 : p.sl * 3;
-    const r = p.stage === DECAY ? rate(p.dr) : p.stage === SUSTAIN ? rate(p.sr) : Math.min(63, 4 * p.rr + 2 + ksr);
+    const r = p.stage === DECAY ? rateOf(p.dr, ksr) : p.stage === SUSTAIN ? rateOf(p.sr, ksr) : Math.min(63, 4 * p.rr + 2 + ksr);
     const t = FALL_TIME(r);
     if (t !== Infinity) p.att += (96 * dt) / t;
     if (p.stage === DECAY && p.att >= sl) { p.att = sl; p.stage = SUSTAIN; }

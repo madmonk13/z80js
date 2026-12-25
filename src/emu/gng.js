@@ -136,7 +136,7 @@ export class GhostsNGoblins {
 
   runFrame() {
     for (let line = 0; line < LINES; line++) {
-      if (line === 240) { this.render(); this.spriteBuf.set(this.ram.subarray(0x1E00, 0x2000)); this.cpu.irq = true; }
+      if (line === 240) { if (!this.skipVideo) this.render(); this.spriteBuf.set(this.ram.subarray(0x1E00, 0x2000)); this.cpu.irq = true; }
       if (line === 241) this.cpu.irq = false;            // held long enough to be taken
       if (line % 66 === 0) this.snd.irq = true;           // four a frame
       this.cycleCarry += LINE_CYCLES;

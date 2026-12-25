@@ -133,7 +133,7 @@ export class MarioBros {
 
   runFrame() {
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK_LINE) { this.render(); if (this.nmiEnable) this.cpu.nmi(); }
+      if (line === VBLANK_LINE) { if (!this.skipVideo) this.render(); if (this.nmiEnable) this.cpu.nmi(); }
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.soundCarry += SOUND_LINE_CYCLES;

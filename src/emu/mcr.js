@@ -268,7 +268,7 @@ export class MCR {
       this.sampleCarry += SAMPLES_PER_SLICE;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   // ---------------------------------------------------------------- video
@@ -593,3 +593,49 @@ DiscsOfTron.config = { board: 91490, clock: 5000000, romEnd: 0xE000, flipX: true
 DiscsOfTron.id = 'dotron';
 DiscsOfTron.title = 'Discs of Tron';
 DiscsOfTron.switches = [];
+
+// Two Tigers (dedicated): Tron's board with the tile RAM's address bits
+// swizzled (bit 10 becomes bit 0), and an analog flight stick per player;
+// the stick's up and down push it fore and aft. The cabinet's tape of engine
+// noise isn't in the ROM set, so it's left out.
+export class TwoTigers extends MCR {
+  constructor(roms) {
+    super(roms);
+    this.controls = 'four-way';
+    this.buttons = 3;
+    this.button2 = 'Bomb';
+    this.button3 = 'Roll';
+    this.stick = 0x67;
+    this.sound.gain = 4;                 // without the tape, only the quieter effects are left
+  }
+  read(a) {
+    if (a >= 0xE000 && a & 0x800) return this.vram[((a << 1) & 0x7FE) | ((a >> 10) & 1)];
+    return super.read(a);
+  }
+  write(a, v) {
+    if (a >= 0xE000 && a & 0x800) {
+      const o = ((a << 1) & 0x7FE) | ((a >> 10) & 1);
+      this.vram[o] = v;
+      if ((o & 0x780) === 0x780) this.setColor(((a & 0x400) >> 5) | ((a >> 1) & 0x1F), v | ((a & 1) << 8));
+      return;
+    }
+    super.write(a, v);
+  }
+  // IP0: coins, starts (Start 2 is the dogfight start). IP1/IP2: the players' sticks (0-206). IP4: buttons.
+  setInputs(s) {
+    const want = s.up ? 0 : s.down ? 206 : 0x67;
+    this.stick += Math.sign(want - this.stick) * Math.min(12, Math.abs(want - this.stick));
+    this.ip[0] = 0xFF & ~((s.coin ? 0x01 : 0) | (s.start1 ? 0x10 : 0) | (s.start2 ? 0x04 : 0));
+    this.ip[1] = 0x67;
+    this.ip[2] = this.stick;
+    this.ip[4] = 0xFF & ~((s.fire ? 0x04 : 0) | (s.fire2 ? 0x02 : 0) | (s.fire3 ? 0x01 : 0));
+  }
+  applySwitches(v) { this.ip[3] = 0xFC | v.shots | v.dogfight; }
+}
+TwoTigers.config = { board: 90010, clock: 19968000 / 8, romEnd: 0x8000, rotate: false };
+TwoTigers.id = 'twotiger';
+TwoTigers.title = 'Two Tigers';
+TwoTigers.switches = [
+  { id: 'shots', label: 'Shot speed', options: [['Slow', 0x00], ['Fast', 0x01]], default: 0x00 },
+  { id: 'dogfight', label: 'Dogfight', options: [['1 credit', 0x00], ['2 credits', 0x02]], default: 0x00 },
+];

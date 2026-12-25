@@ -236,7 +236,7 @@ export class SpaceInvaders {
   runFrame() {
     for (let line = 0; line < LINES; line++) {
       if (line === 96) { this.cpu.irqVector = 0xCF; this.cpu.irq = true; }    // RST 1
-      if (line === 224) { this.cpu.irqVector = 0xD7; this.cpu.irq = true; this.render(); }   // RST 2
+      if (line === 224) { this.cpu.irqVector = 0xD7; this.cpu.irq = true; if (!this.skipVideo) this.render(); }   // RST 2
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.sampleCarry += SAMPLES_PER_LINE;

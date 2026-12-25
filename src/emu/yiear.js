@@ -107,7 +107,7 @@ export class YieArKungFu {
 
   runFrame() {
     for (let k = 0; k < SLICES; k++) {
-      if (k === 0) { this.render(); if (this.control & 4) this.cpu.irq = true; }
+      if (k === 0) { if (!this.skipVideo) this.render(); if (this.control & 4) this.cpu.irq = true; }
       if (k === 1) this.cpu.irq = false;           // held long enough to be taken
       this.nmiCarry += NMI_PER_SLICE;
       if (this.nmiCarry >= 1) { this.nmiCarry -= 1; if (this.control & 2) this.cpu.nmi(); }

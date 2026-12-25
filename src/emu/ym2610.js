@@ -21,6 +21,17 @@ const ATTACK = 1, DECAY = 2, SUSTAIN = 3, RELEASE = 4, OFF = 0;
 const FALL_TABLE = Float64Array.from({ length: 64 }, (_, r) => (r < 4 ? Infinity : 10.6 / Math.pow(2, (r - 4) / 4)));
 const FALL_TIME = (r) => FALL_TABLE[r];
 const LN10_20 = Math.LN10 / 20;
+
+// x % 1 for a phase that has just moved on by a step (x >= 0): subtracting 1 is exact, so
+// this gives the same value as % without the division in the usual case.
+function wrap(x) {
+  if (x < 1) return x;
+  x -= 1;
+  return x < 1 ? x : x % 1;
+}
+
+// An envelope rate from a register value and the key scaling.
+const rateOf = (r, ksr) => (r ? Math.min(63, 2 * r + ksr) : 0);
 const SLOT_OF = [0, 2, 1, 3];                 // register offset 0/4/8/C -> operators 1, 3, 2, 4
 const LFO_HZ = [3.98, 5.56, 6.02, 6.37, 6.88, 9.63, 48.1, 72.2];
 const PMS_CENTS = [0, 3.4, 6.7, 10, 14, 20, 40, 80];
@@ -49,10 +60,12 @@ const STATE = ['addrA', 'addrB', 'ch', 'lfo', 'lfoPhase', 'timerA', 'timerB', 'c
   'endFlags', 'aTL', 'a', 'b', 'regB', 'accA', 'held'];
 
 export class YM2610 {
-  // rom: the V ROM samples (ADPCM-A and B share it on the boards here)
-  constructor(clock, rom, gain = 1) {
+  // rom: the V ROM samples. ADPCM-B shares them unless romB is given (early
+  // Neo Geo cartridges wire it to its own V ROMs).
+  constructor(clock, rom, gain = 1, romB = rom) {
     this.clock = clock;
     this.rom = rom;
+    this.romB = romB;
     this.gain = gain;
     this.ssg = new AY8910(clock / 4, () => 0xFF, 1);
     this.reset();
@@ -62,6 +75,9 @@ export class YM2610 {
   loadState(s) { apply(this, STATE, s.chip); this.ssg.loadState(s.ssg); }
 
   reset() {
+    // Caches (not state): each channel's note frequency, each operator's last attenuation and level.
+    this.noteF = new Int32Array(6).fill(-1); this.noteB = new Int32Array(6); this.noteHz = new Float64Array(6);
+    this.ampAtt = new Float64Array(24).fill(NaN); this.ampVal = new Float64Array(24);
     this.addrA = 0; this.addrB = 0;
     this.ch = Array.from({ length: 6 }, () => ({ fnum: 0, block: 0, fb: 0, alg: 0, pan: 3, ams: 0, pms: 0, ops: [makeOp(), makeOp(), makeOp(), makeOp()], fb1: 0, fb2: 0 }));
     this.lfo = 0; this.lfoPhase = 0;
@@ -195,7 +211,7 @@ export class YM2610 {
         if (v & 0x80) {
           b.on = 1; b.repeat = (v >> 4) & 1;
           b.addr = b.start * 2; b.acc = 0; b.prev = 0; b.delta = 127; b.pos = 0;
-          if (b.start >= this.rom.length) b.on = 0;
+          if (b.start >= this.romB.length) b.on = 0;
         } else b.on = 0;
         break;
       case 0x01: b.pan = v >> 6; break;
@@ -237,7 +253,7 @@ export class YM2610 {
         if (b.repeat) { b.addr = b.start * 2; b.acc = 0; b.prev = 0; b.delta = 127; }
         else { b.on = 0; this.endFlags |= 0x80; return 0; }
       }
-      const byte = this.rom[(b.addr >> 1) % this.rom.length], nib = b.addr & 1 ? byte & 15 : byte >> 4;
+      const byte = this.romB[(b.addr >> 1) % this.romB.length], nib = b.addr & 1 ? byte & 15 : byte >> 4;
       b.addr++;
       b.prev = b.acc;
       b.acc = Math.max(-32768, Math.min(32767, b.acc + Math.trunc((B1[nib] * b.delta) / 8)));
@@ -266,30 +282,26 @@ export class YM2610 {
       const keycode = (c.block << 2) | (((c.fnum >> 10) & 1) << 1) | ((c.fnum >> 9) & 1);
       for (let i = 0; i < 4; i++) this.envelope(o[i], keycode, dt);
       if (!c.pan) continue;
-      const base = ((c.fnum * Math.pow(2, c.block - 1) * fs) / 1048576) * (c.pms ? Math.pow(2, (PMS_CENTS[c.pms] * pmWave) / 1200) : 1);
-      const amDb = AMS_DB[c.ams] * amWave;
-      const op = (k, mod) => {
-        const p = o[k];
-        p.phase = (p.phase + base * p.mul * dt) % 1;
-        if (p.stage === OFF) return 0;
-        const att = p.att + p.tl * 0.75 + (p.am ? amDb : 0);
-        if (att > 90) return 0;
-        return SINE[((p.phase * 4096 + mod * 652) & 4095)] * Math.exp(-att * LN10_20);
-      };
+      // F-number x 2^(block-1) x (FM rate) / 2^20, worked out again only when the note changes.
+      if (this.noteF[n] !== c.fnum || this.noteB[n] !== c.block) {
+        this.noteF[n] = c.fnum; this.noteB[n] = c.block; this.noteHz[n] = (c.fnum * Math.pow(2, c.block - 1) * fs) / 1048576;
+      }
+      const base = this.noteHz[n] * (c.pms ? Math.pow(2, (PMS_CENTS[c.pms] * pmWave) / 1200) : 1);
+      const amDb = AMS_DB[c.ams] * amWave, k = n * 4;
       const fbIn = c.fb ? (c.fb1 + c.fb2) * Math.PI * Math.pow(2, c.fb - 7) : 0;
-      const o1 = op(0, fbIn);
+      const o1 = this.op(k + 0, o[0], base, fbIn, amDb, dt);
       c.fb2 = c.fb1; c.fb1 = o1;
       const M = 4 * Math.PI;
       let out;
       switch (c.alg) {
-        case 0: { const o2 = op(1, o1 * M), o3 = op(2, o2 * M); out = op(3, o3 * M); break; }
-        case 1: { const o2 = op(1, 0), o3 = op(2, (o1 + o2) * M); out = op(3, o3 * M); break; }
-        case 2: { const o2 = op(1, 0), o3 = op(2, o2 * M); out = op(3, (o1 + o3) * M); break; }
-        case 3: { const o2 = op(1, o1 * M), o3 = op(2, 0); out = op(3, (o2 + o3) * M); break; }
-        case 4: { const o2 = op(1, o1 * M), o3 = op(2, 0); out = o2 + op(3, o3 * M); break; }
-        case 5: out = op(1, o1 * M) + op(2, o1 * M) + op(3, o1 * M); break;
-        case 6: out = op(1, o1 * M) + op(2, 0) + op(3, 0); break;
-        default: out = o1 + op(1, 0) + op(2, 0) + op(3, 0);
+        case 0: { const o2 = this.op(k + 1, o[1], base, o1 * M, amDb, dt), o3 = this.op(k + 2, o[2], base, o2 * M, amDb, dt); out = this.op(k + 3, o[3], base, o3 * M, amDb, dt); break; }
+        case 1: { const o2 = this.op(k + 1, o[1], base, 0, amDb, dt), o3 = this.op(k + 2, o[2], base, (o1 + o2) * M, amDb, dt); out = this.op(k + 3, o[3], base, o3 * M, amDb, dt); break; }
+        case 2: { const o2 = this.op(k + 1, o[1], base, 0, amDb, dt), o3 = this.op(k + 2, o[2], base, o2 * M, amDb, dt); out = this.op(k + 3, o[3], base, (o1 + o3) * M, amDb, dt); break; }
+        case 3: { const o2 = this.op(k + 1, o[1], base, o1 * M, amDb, dt), o3 = this.op(k + 2, o[2], base, 0, amDb, dt); out = this.op(k + 3, o[3], base, (o2 + o3) * M, amDb, dt); break; }
+        case 4: { const o2 = this.op(k + 1, o[1], base, o1 * M, amDb, dt), o3 = this.op(k + 2, o[2], base, 0, amDb, dt); out = o2 + this.op(k + 3, o[3], base, o3 * M, amDb, dt); break; }
+        case 5: out = this.op(k + 1, o[1], base, o1 * M, amDb, dt) + this.op(k + 2, o[2], base, o1 * M, amDb, dt) + this.op(k + 3, o[3], base, o1 * M, amDb, dt); break;
+        case 6: out = this.op(k + 1, o[1], base, o1 * M, amDb, dt) + this.op(k + 2, o[2], base, 0, amDb, dt) + this.op(k + 3, o[3], base, 0, amDb, dt); break;
+        default: out = o1 + this.op(k + 1, o[1], base, 0, amDb, dt) + this.op(k + 2, o[2], base, 0, amDb, dt) + this.op(k + 3, o[3], base, 0, amDb, dt);
       }
       fm += out;
     }
@@ -300,12 +312,24 @@ export class YM2610 {
     this.out = (fm * 0.22 + this.ssg.out * 0.3 + (this.held / 16384) * 0.8 + pcmB * 0.6) * this.gain;
   }
 
+  // One operator's output for this sample (k: its slot, channel * 4 + position, for the cached level).
+  op(k, p, base, mod, amDb, dt) {
+    p.phase = wrap(p.phase + base * p.mul * dt);
+    if (p.stage === OFF) return 0;
+    const att = p.att + p.tl * 0.75 + (p.am ? amDb : 0);
+    if (att > 90) return 0;
+    // 10^(-att/20), worked out again only when the attenuation has moved.
+    let amp;
+    if (this.ampAtt[k] === att) amp = this.ampVal[k];
+    else { amp = Math.exp(-att * LN10_20); this.ampAtt[k] = att; this.ampVal[k] = amp; }
+    return SINE[((p.phase * 4096 + mod * 652) & 4095)] * amp;
+  }
+
   envelope(p, keycode, dt) {
     if (p.stage === OFF) return;
     const ksr = keycode >> (3 - p.ks);
-    const rate = (r) => (r ? Math.min(63, 2 * r + ksr) : 0);
     if (p.stage === ATTACK) {
-      const r = rate(p.ar);
+      const r = rateOf(p.ar, ksr);
       if (r >= 62) { p.att = 0; p.stage = DECAY; return; }
       const t = FALL_TIME(r) / 8;
       if (t === Infinity) return;
@@ -314,7 +338,7 @@ export class YM2610 {
       return;
     }
     const sl = p.sl === 15 ? 93 : p.sl * 3;
-    const r = p.stage === DECAY ? rate(p.dr) : p.stage === SUSTAIN ? rate(p.sr) : Math.min(63, 4 * p.rr + 2 + ksr);
+    const r = p.stage === DECAY ? rateOf(p.dr, ksr) : p.stage === SUSTAIN ? rateOf(p.sr, ksr) : Math.min(63, 4 * p.rr + 2 + ksr);
     const t = FALL_TIME(r);
     if (t !== Infinity) p.att += (96 * dt) / t;
     if (p.stage === DECAY && p.att >= sl) { p.att = sl; p.stage = SUSTAIN; }

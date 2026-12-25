@@ -10,7 +10,8 @@
 // 60 Hz; the visible picture is 256x224 on a vertical monitor.
 
 import { Z80 } from './z80.js';
-import { RATE } from './mixer.js';
+import { RATE, SoundMix } from './mixer.js';
+import { SN76489 } from './sn76489.js';
 import { decodeTiles, rgba, rotate90, run } from './video.js';
 import { defaultSwitches } from './pacman.js';
 import { capture, apply } from './state.js';
@@ -123,7 +124,7 @@ export class Zaxxon {
     this.tilePix = decodeTiles(roms.tiles, { count: 1024, width: 8, height: 8, planes: [third * 2, third, 0], xs: run(0, 8), ys: run(0, 8, 8), size: 64 });
     const sthird = roms.sprites.length / 3 * 8;
     this.spritePix = decodeTiles(roms.sprites, {
-      count: 64, width: 32, height: 32, planes: [sthird * 2, sthird, 0],
+      count: roms.sprites.length / 384, width: 32, height: 32, planes: [sthird * 2, sthird, 0],
       xs: [...run(0, 8), ...run(64, 8), ...run(128, 8), ...run(192, 8)],
       ys: [...run(0, 8, 8), ...run(256, 8, 8), ...run(512, 8, 8), ...run(768, 8, 8)], size: 1024,
     });
@@ -138,10 +139,10 @@ export class Zaxxon {
   }
 
   buildBackground(map) {
-    const size = map.length / 2, out = new Uint8Array(256 * 4096);
+    const size = map.length / 2, rows = size / 32, out = new Uint8Array(256 * 4096);
     for (let row = 0; row < 512; row++) {
       for (let col = 0; col < 32; col++) {
-        const i = row * 32 + col, attr = map[i + size];
+        const i = (row % rows) * 32 + col, attr = map[i + size];
         const code = map[i] + 256 * (attr & 3), color = (attr >> 4) * 8;
         for (let y = 0; y < 8; y++) {
           for (let x = 0; x < 8; x++) out[(row * 8 + y) * 256 + col * 8 + x] = color + this.tilePix[code * 64 + y * 8 + x];
@@ -209,7 +210,7 @@ export class Zaxxon {
   runFrame() {
     if (this.coinPulse) this.coinPulse--;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK_LINE) { this.render(); if (this.irqEnable) this.cpu.irq = true; }
+      if (line === VBLANK_LINE) { if (!this.skipVideo) this.render(); if (this.irqEnable) this.cpu.irq = true; }
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.sampleCarry += SAMPLES_PER_LINE;
@@ -283,4 +284,253 @@ Zaxxon.title = 'Zaxxon';
 Zaxxon.switches = [
   { id: 'lives', label: 'Lives', options: [['3', 0x30], ['4', 0x10], ['5', 0x20]], default: 0x30 },
   { id: 'bonus', label: 'Bonus', options: [['10K', 0x03], ['20K', 0x01], ['30K', 0x02], ['40K', 0x00]], default: 0x03 },
+];
+
+// ---------------------------------------------------------------- Congo Bongo
+
+// The drums and the gorilla were recordings MAME plays from files outside the
+// ROM set; these are synthesized stand-ins: 0 gorilla, 1 bass drum, 2 low
+// conga, 3 high conga, 4 rim shot.
+class CongoDrums {
+  constructor() { this.reset(); }
+  reset() { this.env = new Float64Array(5); this.phase = new Float64Array(5); this.t = new Float64Array(5); this.noise = 1; this.lp = 0; this.out = 0; }
+  saveState() { return capture(this, ['env', 'phase', 't', 'noise', 'lp']); }
+  loadState(s) { apply(this, ['env', 'phase', 't', 'noise', 'lp'], s); }
+  start(n) { this.env[n] = 1; this.t[n] = 0; this.phase[n] = 0; }
+  stop(n) { if (n) this.env[n] = Math.min(this.env[n], 0.3); }
+  sample() {
+    const dt = 1 / RATE, env = this.env, ph = this.phase, t = this.t;
+    this.noise = (this.noise >> 1) | ((((this.noise) ^ (this.noise >> 3)) & 1) << 16);
+    const white = (this.noise & 1) * 2 - 1;
+    let s = 0;
+    // Gorilla: a growl, noise through a low filter wobbling at 9 Hz.
+    if (env[0] > 0.001) { this.lp += (white - this.lp) * 0.03; s += env[0] * this.lp * 2 * (0.6 + 0.4 * Math.sin(t[0] * 2 * Math.PI * 9)); env[0] = t[0] < 0.8 ? 1 : env[0] * Math.exp(-dt / 0.15); }
+    // Drums: sines dropping in pitch as they decay.
+    const drum = (n, f0, f1, tau, amp) => {
+      if (env[n] < 0.001) return;
+      ph[n] = (ph[n] + (f1 + (f0 - f1) * Math.exp(-t[n] * 30)) * dt) % 1;
+      s += env[n] * Math.sin(ph[n] * 2 * Math.PI) * amp;
+      env[n] *= Math.exp(-dt / tau);
+    };
+    drum(1, 150, 55, 0.18, 0.9);
+    drum(2, 260, 190, 0.12, 0.6);
+    drum(3, 380, 300, 0.1, 0.6);
+    if (env[4] > 0.001) { s += env[4] * white * 0.5; env[4] *= Math.exp(-dt / 0.02); }
+    for (let n = 0; n < 5; n++) t[n] += dt;
+    this.out = s * 0.5;
+  }
+}
+
+const CONGO_STATE = ['colorRam', 'spriteRam', 'custom', 'latch1', 'latch2', 'soundLatch', 'soundRam', 'ppiB', 'ppiC', 'sndCpu', 'sndCarry', 'sndIrqCarry'];
+
+// Sega Congo Bongo (1983): Zaxxon's video with a different map: RAM at 8000,
+// text and its own color RAM at A000/A400, inputs and two LS259 latches at
+// C000. Sprites live in a private 256-byte RAM filled by a DMA chip from a
+// list in main RAM. A second Z80 plays the music on two SN76489s and the
+// drums through an 8255.
+export class CongoBongo extends Zaxxon {
+  constructor(roms) {
+    super(roms);
+    this.colorRam = new Uint8Array(0x400);
+    this.spriteRam = new Uint8Array(0x100);
+    this.soundRam = new Uint8Array(0x800);
+    this.custom = new Uint8Array(4);
+    this.sn = [new SN76489(4000000), new SN76489(1000000)];
+    this.drums = new CongoDrums();
+    this.sound = new SoundMix([...this.sn, this.drums], 0.8);
+    this.sndCpu = new Z80({ read: (a) => this.soundRead(a), write: (a, v) => this.soundWrite(a, v) });
+    this.sndCpu.onIrqAck = () => { this.sndCpu.irq = false; };
+    this.ram = new Uint8Array(0x1000);
+    this.reset();
+  }
+  saveState() { return { ...super.saveState(), congo: capture(this, CONGO_STATE) }; }
+  loadState(s) { super.loadState(s); apply(this, CONGO_STATE, s.congo); }
+  reset() {
+    super.reset();
+    if (!this.sndCpu) return;
+    this.colorRam.fill(0); this.spriteRam.fill(0); this.soundRam.fill(0); this.custom.fill(0);
+    this.latch1 = 0; this.latch2 = 0; this.soundLatch = 0; this.ppiB = 0xFF; this.ppiC = 0xFF;
+    this.sndCpu.reset(); this.sndCarry = 0; this.sndIrqCarry = 0;
+  }
+
+  read(a) {
+    if (a < 0x8000) return this.roms.main[a] ?? 0xFF;
+    if (a < 0x9000) return this.ram[a & 0xFFF];
+    if (a >= 0xA000 && a < 0xC000) return a & 0x400 ? this.colorRam[a & 0x3FF] : this.vram[a & 0x3FF];
+    if (a >= 0xC000 && a < 0xE000) {
+      switch (a & 0x3B) {
+        case 0x00: return this.in0;
+        case 0x01: return 0;
+        case 0x02: return this.dsw0;
+        case 0x03: return this.dsw1;
+      }
+      if ((a & 0x38) === 0x08) return this.in2 | (this.coinPulse ? 0x20 : 0);
+    }
+    return 0xFF;
+  }
+
+  write(a, v) {
+    if (a < 0x8000) return;
+    if (a < 0x9000) { this.ram[a & 0xFFF] = v; return; }
+    if (a >= 0xA000 && a < 0xC000) { if (a & 0x400) this.colorRam[a & 0x3FF] = v; else this.vram[a & 0x3FF] = v; return; }
+    if (a < 0xC000 || a >= 0xE000) return;
+    const bit = 1 << (a & 7), on = v & 1;
+    switch (a & 0x38) {
+      case 0x18:                                  // latch 1: 5 background on, 6 flip, 7 interrupt enable
+        this.latch1 = on ? this.latch1 | bit : this.latch1 & ~bit;
+        this.bgEnable = (this.latch1 >> 5) & 1;
+        this.flip = 0;                            // upright: the flip line is for the cocktail cabinet
+        this.irqEnable = !!(this.latch1 & 0x80);
+        if (!this.irqEnable) this.cpu.irq = false;
+        return;
+      case 0x20:                                  // latch 2: 1 text colors, 3 background colors, 6 text bank, 7 color bank
+        this.latch2 = on ? this.latch2 | bit : this.latch2 & ~bit;
+        this.bgColor = ((this.latch2 >> 3) & 1) * 0x80;
+        return;
+      case 0x28:
+        if (a & 1) this.bgPos = (this.bgPos & 0xFF) | ((v << 8) & 0x700); else this.bgPos = (this.bgPos & 0x700) | v;
+        return;
+      case 0x30: this.spriteDma(a & 3, v); return;
+      case 0x38: this.soundLatch = v; return;
+    }
+  }
+
+  // The sprite chip: a write of 1 to its fourth register copies count + 1
+  // four-byte entries, each preceded by its slot number, from a list in RAM
+  // (one entry every 32 bytes) into sprite RAM.
+  spriteDma(n, v) {
+    this.custom[n] = v;
+    if (n !== 3 || v !== 1) return;
+    let src = this.custom[0] | (this.custom[1] << 8);
+    for (let count = this.custom[2]; count >= 0; count--) {
+      const dst = this.read(src) * 4;
+      for (let k = 0; k < 4; k++) this.spriteRam[(dst + k) & 0xFF] = this.read((src + 1 + k) & 0xFFFF);
+      src = (src + 0x20) & 0xFFFF;
+    }
+  }
+
+  // ---------------------------------------------------------------- sound CPU
+
+  soundRead(a) {
+    if (a < 0x2000) return this.roms.sound[a] ?? 0xFF;
+    if (a >= 0x4000 && a < 0x6000) return this.soundRam[a & 0x7FF];
+    if (a >= 0x8000 && a < 0xA000) return (a & 3) === 0 ? this.soundLatch : (a & 3) === 1 ? this.ppiB : (a & 3) === 2 ? this.ppiC : 0xFF;
+    return 0xFF;
+  }
+  soundWrite(a, v) {
+    if (a >= 0x4000 && a < 0x6000) this.soundRam[a & 0x7FF] = v;
+    else if (a >= 0x6000 && a < 0x8000) this.sn[0].write(v);
+    else if (a >= 0xA000 && a < 0xC000) this.sn[1].write(v);
+    else if (a >= 0x8000 && a < 0xA000) {
+      const r = a & 3;
+      if (r === 1) this.portB(v);
+      else if (r === 2) this.portC(v);
+      else if (r === 3 && !(v & 0x80)) { const bit = 1 << ((v >> 1) & 7); this.portC(v & 1 ? this.ppiC | bit : this.ppiC & ~bit); }
+      else if (r === 3) { this.portB(0); this.portC(0); }   // a mode set clears the outputs
+    }
+  }
+  // Port B bit 1 falling: the gorilla. Port C bits 0-3: bass drum, low and high congas, rim (low plays).
+  portB(v) {
+    const fell = this.ppiB & ~v;
+    this.ppiB = v;
+    if (fell & 0x02 && this.drums.env[0] < 0.001) this.drums.start(0);
+  }
+  portC(v) {
+    const fell = this.ppiC & ~v, rose = ~this.ppiC & v;
+    this.ppiC = v;
+    for (let n = 0; n < 4; n++) {
+      if (fell & (1 << n)) this.drums.start(n + 1);
+      if (rose & (1 << n)) this.drums.stop(n + 1);
+    }
+  }
+
+  // ---------------------------------------------------------------- inputs
+
+  // SW00: right, left, up, down, jump. SW100: start 1, start 2, coin.
+  setInputs(s) {
+    this.in0 = (s.right ? 0x01 : 0) | (s.left ? 0x02 : 0) | (s.up ? 0x04 : 0) | (s.down ? 0x08 : 0) | (s.fire ? 0x10 : 0);
+    this.in2 = (s.start1 ? 0x04 : 0) | (s.start2 ? 0x08 : 0);
+    if (s.coin && !this.coinWas) this.coinPulse = 2;
+    this.coinWas = !!s.coin;
+  }
+  // DSW02: bonus, difficulty, lives, sound on, upright. DSW03: 1 coin 1 credit.
+  applySwitches(v) { this.dsw0 = v.bonus | v.difficulty | v.lives | 0x40; this.dsw1 = 0x33; }
+
+  // ---------------------------------------------------------------- frame
+
+  runFrame() {
+    if (this.coinPulse) this.coinPulse--;
+    const sndPerLine = 4000000 / 60 / LINES, irqPerLine = 4000000 / 16 / 16 / 16 / 4 / 60 / LINES;
+    for (let line = 0; line < LINES; line++) {
+      if (line === VBLANK_LINE) { if (!this.skipVideo) this.render(); if (this.irqEnable) this.cpu.irq = true; }
+      this.cycleCarry += LINE_CYCLES;
+      this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
+      this.sndIrqCarry += irqPerLine;
+      if (this.sndIrqCarry >= 1) { this.sndIrqCarry -= 1; this.sndCpu.irq = true; }
+      this.sndCarry += sndPerLine;
+      this.sndCarry -= this.sndCpu.run(Math.floor(this.sndCarry));
+      this.sampleCarry += SAMPLES_PER_LINE;
+      while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
+    }
+  }
+
+  // ---------------------------------------------------------------- video
+
+  render() {
+    const out = this.native, pal = this.palette;
+    if (this.bgEnable) {
+      const bg = this.bgMap, base = this.bgColor;
+      for (let y = 0; y < H; y++) {
+        const vf = y + TOP;
+        const srcy = (vf + ((this.bgPos << 1) ^ 0xFFF) + 1) & 0xFFF;
+        const shear = ((vf >> 1) ^ 0xFF) + 1 + 0x3F;
+        for (let x = 0; x < W; x++) out[y * W + x] = pal[(base + bg[srcy * 256 + ((x + shear) & 0xFF)]) & 0xFF];
+      }
+    } else out.fill(pal[0] & 0xFF000000);
+
+    // Sprites from the private RAM, last to first: y, code (bit 7 flips vertically), color (bit 7 flips horizontally), x.
+    const spr = this.spriteRam, count = this.spritePix.length / 1024;
+    for (let offs = 0x7C; offs >= 0; offs -= 4) {
+      const code = (spr[offs + 1] & 0x7F) % count, color = (spr[offs + 2] & 0x1F) * 8;
+      const flipX = spr[offs + 2] & 0x80, flipY = spr[offs + 1] & 0x80;
+      const v = spr[offs];
+      let y0 = 0;
+      for (; y0 < 256; y0 += 16) if (((v + 0xF2 + y0) & 0xE0) === 0xE0) break;
+      while (((v + 0xF2 + y0 - 1) & 0xE0) === 0xE0) y0--;
+      const sy = (y0 + 1) & 0xFF, sx = (spr[offs + 3] + 0xF0) & 0xFF;
+      for (let y = 0; y < 32; y++) {
+        const py = ((sy + y) & 0xFF) - TOP;
+        if (py < 0 || py >= H) continue;
+        const row = code * 1024 + (flipY ? 31 - y : y) * 32;
+        for (let x = 0; x < 32; x++) {
+          const pen = this.spritePix[row + (flipX ? 31 - x : x)];
+          if (pen) out[py * W + ((sx + x) & 0xFF)] = pal[color + pen];
+        }
+      }
+    }
+
+    // Text: color per tile from the color RAM; pen 0 see-through.
+    const vram = this.vram, cram = this.colorRam, fgBase = ((this.latch2 >> 1) & 1) * 0x80, bank = ((this.latch2 >> 6) & 1) << 8;
+    const chars = this.charPix.length / 64;
+    for (let row = 2; row < 30; row++) {
+      for (let col = 0; col < 32; col++) {
+        const i = row * 32 + col, color = (fgBase + (cram[i] & 0x1F) * 8) & 0xFF, src = ((vram[i] + bank) % chars) * 64;
+        for (let y = 0; y < 8; y++) {
+          let o = (row * 8 + y - TOP) * W + col * 8;
+          for (let x = 0; x < 8; x++, o++) {
+            const pen = this.charPix[src + y * 8 + x];
+            if (pen) out[o] = pal[(color + pen) & 0xFF];
+          }
+        }
+      }
+    }
+    rotate90(out, W, H, this.frame);
+  }
+}
+CongoBongo.id = 'congo';
+CongoBongo.title = 'Congo Bongo';
+CongoBongo.switches = [
+  { id: 'lives', label: 'Lives', options: [['3', 0x30], ['4', 0x10], ['5', 0x20]], default: 0x30 },
+  { id: 'bonus', label: 'Bonus', options: [['10K', 0x03], ['20K', 0x01], ['30K', 0x02], ['40K', 0x00]], default: 0x03 },
+  { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x0C], ['Medium', 0x04], ['Hard', 0x08], ['Hardest', 0x00]], default: 0x04 },
 ];

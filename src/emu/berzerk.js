@@ -278,7 +278,7 @@ export class Berzerk {
       this.line = line;
       if (this.irqEnabled && IRQ_LINES.includes(line)) this.cpu.irq = true;
       if (this.nmiEnabled && NMI_LINES.includes(line)) this.cpu.nmi();
-      if (line === 256) this.render();
+      if (line === 256 && !this.skipVideo) this.render();
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.sampleCarry += RATE / (5000000 / 320);

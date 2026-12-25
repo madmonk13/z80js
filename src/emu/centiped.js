@@ -125,7 +125,7 @@ export class Centipede {
       this.line = line;
       // The interrupt follows video counter bit 5, sampled every 16 lines.
       if ((line & 31) === 16) this.cpu.irq = !!((line - 1) & 32);
-      if (line === 240) this.render();
+      if (line === 240 && !this.skipVideo) this.render();
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.sampleCarry += SAMPLES_PER_LINE;

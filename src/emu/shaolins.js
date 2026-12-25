@@ -105,7 +105,7 @@ export class ShaolinsRoad {
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   render() {
@@ -149,3 +149,9 @@ ShaolinsRoad.switches = [
   { id: 'bonus', label: 'Bonus life', options: [['30K, every 70K', 0x18], ['40K, every 80K', 0x10], ['40K', 0x08], ['50K', 0x00]], default: 0x18 },
   { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x60], ['Medium', 0x40], ['Hard', 0x20], ['Hardest', 0x00]], default: 0x40 },
 ];
+
+// Kicker: the Japanese release of the same game, with its own title graphics.
+export class Kicker extends ShaolinsRoad {}
+Kicker.id = 'kicker';
+Kicker.title = 'Kicker';
+Kicker.switches = ShaolinsRoad.switches;

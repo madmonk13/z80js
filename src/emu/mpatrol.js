@@ -195,7 +195,7 @@ export class MoonPatrol {
 
   runFrame() {
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK_LINE) { this.render(); this.cpu.irq = true; }
+      if (line === VBLANK_LINE) { if (!this.skipVideo) this.render(); this.cpu.irq = true; }
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       // The sound board, a sample at a time; the first MSM5205's clock

@@ -98,7 +98,7 @@ class KonamiBitmap {
       this.sampleCarry += SAMPLES_PER_LINE;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   // Bitmap byte at offs: row offs >> 7, columns (offs << 1) & FF and the one after (low nibble first).

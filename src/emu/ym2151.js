@@ -30,6 +30,14 @@ const AMS_DB = [0, 23.9, 47.8, 95.6];
 // Operator register slots (M1, M2, C1, C2) to positions in the algorithm order (M1, C1, M2, C2).
 const SLOT_POS = [0, 2, 1, 3];
 
+// x % 1 for a phase that has just moved on by a step (x >= 0): subtracting 1 is exact, so
+// this gives the same value as % without the division in the usual case.
+export function wrap(x) {
+  if (x < 1) return x;
+  x -= 1;
+  return x < 1 ? x : x % 1;
+}
+
 function makeOp() {
   return { dt1: 0, mul: 1, tl: 0, ks: 0, ar: 0, d1r: 0, d2r: 0, d1l: 0, rr: 0, dt2: 0, amOn: 0, phase: 0, att: 96, stage: OFF };
 }
@@ -49,6 +57,8 @@ export class YM2151 {
 
   reset() {
     this.inc = new Float64Array(32);             // each operator's phase step per sample, before vibrato
+    this.ampAtt = new Float64Array(32).fill(NaN); // each operator's last attenuation and its level (a cache)
+    this.ampVal = new Float64Array(32);
     this.stale = 0xFF;                           // channels whose steps need recomputing
     this.addr = 0;
     this.ch = Array.from({ length: 8 }, () => ({ kc: 0, kf: 0, fb: 0, alg: 0, out: 0, pms: 0, ams: 0, ops: [makeOp(), makeOp(), makeOp(), makeOp()], fb1: 0, fb2: 0 }));
@@ -132,7 +142,8 @@ export class YM2151 {
   sample() {
     const dt = 1 / RATE, scale = this.clock / 3579545;
     // LFO: 0.008 Hz to about 53 Hz.
-    this.lfoPhase = (this.lfoPhase + 0.008 * Math.pow(2, this.lfoRate * 12.69 / 255) * scale * dt) % 1;
+    if (this.lfoFor !== this.lfoRate) { this.lfoFor = this.lfoRate; this.lfoStep = 0.008 * Math.pow(2, this.lfoRate * 12.69 / 255) * scale * dt; }
+    this.lfoPhase = (this.lfoPhase + this.lfoStep) % 1;
     const p = this.lfoPhase;
     let pmWave, amWave;
     switch (this.wave) {
@@ -159,32 +170,36 @@ export class YM2151 {
       const amDb = AMS_DB[c.ams] * amWave * (this.amd / 127);
       const base = n * 4, noise = n === 7 && (this.noiseCtl & 0x80);
       const fbIn = c.fb ? (c.fb1 + c.fb2) * Math.PI * Math.pow(2, c.fb - 7) : 0;
-      const m1 = this.op(o[0], this.inc[base] * pm, fbIn, amDb, false);
+      const m1 = this.op(base + 0, o[0], this.inc[base] * pm, fbIn, amDb, false);
       c.fb2 = c.fb1; c.fb1 = m1;
       const M = 4 * Math.PI, i1 = this.inc[base + 1] * pm, i2 = this.inc[base + 2] * pm, i3 = this.inc[base + 3] * pm;
       let out;
       switch (c.alg) {
-        case 0: { const c1 = this.op(o[1], i1, m1 * M, amDb, false), m2 = this.op(o[2], i2, c1 * M, amDb, false); out = this.op(o[3], i3, m2 * M, amDb, noise); break; }
-        case 1: { const c1 = this.op(o[1], i1, 0, amDb, false), m2 = this.op(o[2], i2, (m1 + c1) * M, amDb, false); out = this.op(o[3], i3, m2 * M, amDb, noise); break; }
-        case 2: { const c1 = this.op(o[1], i1, 0, amDb, false), m2 = this.op(o[2], i2, c1 * M, amDb, false); out = this.op(o[3], i3, (m1 + m2) * M, amDb, noise); break; }
-        case 3: { const c1 = this.op(o[1], i1, m1 * M, amDb, false), m2 = this.op(o[2], i2, 0, amDb, false); out = this.op(o[3], i3, (c1 + m2) * M, amDb, noise); break; }
-        case 4: { const c1 = this.op(o[1], i1, m1 * M, amDb, false), m2 = this.op(o[2], i2, 0, amDb, false); out = c1 + this.op(o[3], i3, m2 * M, amDb, noise); break; }
-        case 5: out = this.op(o[1], i1, m1 * M, amDb, false) + this.op(o[2], i2, m1 * M, amDb, false) + this.op(o[3], i3, m1 * M, amDb, noise); break;
-        case 6: out = this.op(o[1], i1, m1 * M, amDb, false) + this.op(o[2], i2, 0, amDb, false) + this.op(o[3], i3, 0, amDb, noise); break;
-        default: out = m1 + this.op(o[1], i1, 0, amDb, false) + this.op(o[2], i2, 0, amDb, false) + this.op(o[3], i3, 0, amDb, noise);
+        case 0: { const c1 = this.op(base + 1, o[1], i1, m1 * M, amDb, false), m2 = this.op(base + 2, o[2], i2, c1 * M, amDb, false); out = this.op(base + 3, o[3], i3, m2 * M, amDb, noise); break; }
+        case 1: { const c1 = this.op(base + 1, o[1], i1, 0, amDb, false), m2 = this.op(base + 2, o[2], i2, (m1 + c1) * M, amDb, false); out = this.op(base + 3, o[3], i3, m2 * M, amDb, noise); break; }
+        case 2: { const c1 = this.op(base + 1, o[1], i1, 0, amDb, false), m2 = this.op(base + 2, o[2], i2, c1 * M, amDb, false); out = this.op(base + 3, o[3], i3, (m1 + m2) * M, amDb, noise); break; }
+        case 3: { const c1 = this.op(base + 1, o[1], i1, m1 * M, amDb, false), m2 = this.op(base + 2, o[2], i2, 0, amDb, false); out = this.op(base + 3, o[3], i3, (c1 + m2) * M, amDb, noise); break; }
+        case 4: { const c1 = this.op(base + 1, o[1], i1, m1 * M, amDb, false), m2 = this.op(base + 2, o[2], i2, 0, amDb, false); out = c1 + this.op(base + 3, o[3], i3, m2 * M, amDb, noise); break; }
+        case 5: out = this.op(base + 1, o[1], i1, m1 * M, amDb, false) + this.op(base + 2, o[2], i2, m1 * M, amDb, false) + this.op(base + 3, o[3], i3, m1 * M, amDb, noise); break;
+        case 6: out = this.op(base + 1, o[1], i1, m1 * M, amDb, false) + this.op(base + 2, o[2], i2, 0, amDb, false) + this.op(base + 3, o[3], i3, 0, amDb, noise); break;
+        default: out = m1 + this.op(base + 1, o[1], i1, 0, amDb, false) + this.op(base + 2, o[2], i2, 0, amDb, false) + this.op(base + 3, o[3], i3, 0, amDb, noise);
       }
       mix += out;
     }
     this.out = mix * 0.2 * this.gain;
   }
 
-  // One operator's output for this sample; mod is the phase modulation in radians.
-  op(q, step, mod, amDb, noise) {
-    q.phase = (q.phase + step) % 1;
+  // One operator's output for this sample; mod is the phase modulation in radians. k is
+  // its slot (channel * 4 + position), for the cached level.
+  op(k, q, step, mod, amDb, noise) {
+    q.phase = wrap(q.phase + step);
     if (q.stage === OFF) return 0;
     const att = q.att + q.tl * 0.75 + (q.amOn ? amDb : 0);
     if (att > 90) return 0;
-    const amp = Math.exp(-att * LN10_20);        // 10^(-att/20)
+    // 10^(-att/20), worked out again only when the attenuation has moved (a held note's doesn't).
+    let amp;
+    if (this.ampAtt[k] === att) amp = this.ampVal[k];
+    else { amp = Math.exp(-att * LN10_20); this.ampAtt[k] = att; this.ampVal[k] = amp; }
     if (noise) return (this.noise & 1 ? amp : -amp) * 0.5;
     return SINE[((q.phase * 4096 + mod * 652) & 4095)] * amp;
   }

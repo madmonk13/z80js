@@ -258,7 +258,7 @@ export class Galaga {
       if (line === VBLANK_LINE) {
         if (this.latch[0]) main.irq = true;
         if (this.latch[1] && this.subRunning) sub.irq = true;
-        this.render();
+        if (!this.skipVideo) this.render();
         this.scrollStars();
       }
       const end = main.cycles + LINE_CYCLES;

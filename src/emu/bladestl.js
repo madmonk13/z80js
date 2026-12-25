@@ -175,7 +175,7 @@ export class BladesOfSteel {
   runFrame() {
     const main = CPU_CLOCK / REFRESH / LINES, snd = SOUND_CLOCK / REFRESH / LINES, samples = RATE / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK) { this.render(); if (this.regs[0] & 0x02) this.cpu.firq = true; }
+      if (line === VBLANK) { if (!this.skipVideo) this.render(); if (this.regs[0] & 0x02) this.cpu.firq = true; }
       else if (line === VBLANK / 2) this.cpu.nmi();
       this.cycleCarry += main;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));

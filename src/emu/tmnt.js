@@ -223,7 +223,7 @@ export class KonamiTMNT {
   runFrame() {
     const mainLine = MAIN_CLOCK / 60 / LINES, soundLine = SOUND_CLOCK / 60 / LINES, samples = RATE / 60 / LINES, dt = 1 / 60 / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK) { this.render(); if (this.ctl & 0x20) this.cpu.irq = 5; }
+      if (line === VBLANK) { if (!this.skipVideo) this.render(); if (this.ctl & 0x20) this.cpu.irq = 5; }
       this.cycleCarry += mainLine;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.ym.timers(dt);

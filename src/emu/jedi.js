@@ -195,7 +195,7 @@ export class ReturnOfTheJedi {
         this.cpu.irq = on;
         this.snd.irq = on;
       }
-      if (line === H) this.render();
+      if (line === H && !this.skipVideo) this.render();
       this.cycleCarry += MAIN_LINE;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       if (this.soundOn) { this.soundCarry += SOUND_LINE; this.soundCarry -= this.snd.run(Math.floor(this.soundCarry)); }

@@ -146,7 +146,7 @@ export class BurgerTime {
       this.soundCarry -= this.snd.run(Math.floor(this.soundCarry));
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
-      if (line === H + TOP) this.render();
+      if (line === H + TOP && !this.skipVideo) this.render();
     }
   }
 

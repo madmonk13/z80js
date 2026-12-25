@@ -307,7 +307,7 @@ export class Gauntlet {
     const samples = RATE / REFRESH / LINES / SUBSLICES, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
       this.line = line;
-      if (line === H) { this.render(); this.videoInt = 1; this.updateIrq(); }
+      if (line === H) { if (!this.skipVideo) this.render(); this.videoInt = 1; this.updateIrq(); }
       if ((line & 31) === 0) this.timedInt = line & 32 ? 1 : 0;      // the sound CPU's IRQ follows 32V
       for (let k = 0; k < SUBSLICES; k++) {
         this.cycleCarry += mainLine;

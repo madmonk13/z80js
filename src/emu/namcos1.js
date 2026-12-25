@@ -309,7 +309,7 @@ export class NamcoSystem1 {
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.mix.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
     if (this.copySprites) {                            // the sprite chip copies bytes 4-9 of each entry to 10-15
       const sr = this.spriteRam;
       for (let i = 0x800; i < 0x1000; i += 16) for (let j = 10; j < 16; j++) sr[i + j] = sr[i + j - 6];

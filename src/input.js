@@ -3,7 +3,7 @@
 //
 // Keys: arrows / WASD to move, Space / Z to fire, X / Shift for a second
 // button (also fire in one-button games), F for a third (or the second's job in
-// two-button games), Q / E (or the mouse wheel) to turn
+// two-button games), G for a fourth (Neo Geo's D), Q / E (or the mouse wheel) to turn
 // a dial, I / J / K / L to aim in twin-stick games (Robotron), H for
 // hyperspace and V for inviso (Defender, Stargate), 5 or C for a
 // coin, 1 or Return to start (2-4 for the other starts, in games that name them).
@@ -15,6 +15,7 @@ const DOWN = new Set(['ArrowDown', 'KeyS']);
 const FIRE = new Set(['Space', 'KeyZ']);
 const FIRE2 = new Set(['KeyX', 'ShiftLeft', 'ShiftRight']);
 const FIRE3 = new Set(['KeyF']);                     // a third button, where a game has one
+const FIRE4 = new Set(['KeyG']);                     // a fourth (Neo Geo's D)
 const SPIN_LEFT = new Set(['KeyQ']);
 const SPIN_RIGHT = new Set(['KeyE']);
 const KEY_SPIN = 3;           // dial counts per frame while Q / E is held
@@ -25,7 +26,7 @@ const START1 = new Set(['Digit1', 'Enter', 'NumpadEnter']);
 const START2 = new Set(['Digit2']);
 const START3 = new Set(['Digit3']);
 const START4 = new Set(['Digit4']);
-const GAME_KEYS = new Set([...LEFT, ...RIGHT, ...UP, ...DOWN, ...FIRE, ...FIRE2, ...FIRE3, ...SPIN_LEFT, ...SPIN_RIGHT, ...AIM_UP, ...AIM_DOWN, ...AIM_LEFT, ...AIM_RIGHT, ...HYPER, ...INVISO, ...COIN, ...START1, ...START2, ...START3, ...START4]);
+const GAME_KEYS = new Set([...LEFT, ...RIGHT, ...UP, ...DOWN, ...FIRE, ...FIRE2, ...FIRE3, ...FIRE4, ...SPIN_LEFT, ...SPIN_RIGHT, ...AIM_UP, ...AIM_DOWN, ...AIM_LEFT, ...AIM_RIGHT, ...HYPER, ...INVISO, ...COIN, ...START1, ...START2, ...START3, ...START4]);
 
 export class Input {
   constructor() {
@@ -37,6 +38,7 @@ export class Input {
     this.uiStart4 = false;
     this.onActivity = null;   // called on keyboard or gamepad input
     this.padStartHeld = false; // the gamepad's Start resumed the game: not a Start for it until let go
+    this.fourButtons = false; // the gamepad's X is the fourth button (otherwise it fires too)
     // Extra sources (touch controls): objects with dir() -> 0x10 up / 0x20 down
     // / 0x40 left / 0x80 right bits, fire() and fire2() -> bool, spin() ->
     // dial counts turned since the last call, and optionally aim() -> the
@@ -63,7 +65,7 @@ export class Input {
   // Read everything into one control state for the board.
   read() {
     const k = this.keys, any = (set) => [...set].some((c) => k.has(c));
-    let left = any(LEFT), right = any(RIGHT), up = any(UP), down = any(DOWN), fire = any(FIRE), fire2 = any(FIRE2), fire3 = any(FIRE3);
+    let left = any(LEFT), right = any(RIGHT), up = any(UP), down = any(DOWN), fire = any(FIRE), fire2 = any(FIRE2), fire3 = any(FIRE3), fire4 = any(FIRE4);
     let spin = (any(SPIN_RIGHT) ? KEY_SPIN : 0) - (any(SPIN_LEFT) ? KEY_SPIN : 0) + this.wheel;
     this.wheel = 0;
     let coin = this.uiCoin || any(COIN), start1 = this.uiStart || any(START1), start2 = this.uiStart2 || any(START2);
@@ -94,8 +96,8 @@ export class Input {
       const b = (i) => pad.buttons[i] && pad.buttons[i].pressed;
       const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
       const pl = ax < -0.5 || b(14), pr = ax > 0.5 || b(15), pu = ay < -0.5 || b(12), pd = ay > 0.5 || b(13);
-      const pf = b(0) || b(2), pf2 = b(1), pf3 = b(3);
-      left ||= pl; right ||= pr; up ||= pu; down ||= pd; fire ||= pf; fire2 ||= pf2; fire3 ||= pf3;
+      const pf = b(0) || (!this.fourButtons && b(2)), pf2 = b(1), pf3 = b(3), pf4 = this.fourButtons && b(2);
+      left ||= pl; right ||= pr; up ||= pu; down ||= pd; fire ||= pf; fire2 ||= pf2; fire3 ||= pf3; fire4 ||= pf4;
       if (!analog && Math.hypot(ax, ay) > 0.15) analog = { x: ax, y: ay };
       // The right stick aims in twin-stick games.
       const rx = pad.axes[2] || 0, ry = pad.axes[3] || 0;
@@ -106,11 +108,11 @@ export class Input {
       if (b(8)) coin = true;      // Back / Select
       if (b(9) && !this.padStartHeld) start1 = true;    // Start (not the press that just resumed from a pause)
       if (!b(9)) this.padStartHeld = false;
-      if (this.onActivity && (pl || pr || pu || pd || pf || pf2 || pf3 || b(8) || b(9))) this.onActivity();
+      if (this.onActivity && (pl || pr || pu || pd || pf || pf2 || pf3 || pf4 || b(8) || b(9))) this.onActivity();
       break;                      // one player
     }
 
-    return { left, right, up, down, fire, fire2, fire3, spin, coin, start1, start2, start3, start4, aim, hyper, inviso, analog };
+    return { left, right, up, down, fire, fire2, fire3, fire4, spin, coin, start1, start2, start3, start4, aim, hyper, inviso, analog };
   }
 }
 
@@ -130,6 +132,7 @@ export function controlLegend(board, mode) {
   if (board.dialControl && !dialMoves) rows.push([keys ? 'Q E  ·  wheel' : 'LB RB', board.dialName ?? 'Aim']);
   if (board.buttons >= 2) rows.push([keys ? 'X  or  Shift' : 'B', board.button2]);
   if (board.buttons >= 3) rows.push([keys ? 'F' : 'Y', board.button3]);
+  if (board.buttons >= 4) rows.push([keys ? 'G' : 'X', board.button4]);
   for (const extra of board.extraControls || []) {
     if (extra === 'hyper') rows.push([keys ? 'H' : 'LT', board.hyperName ?? 'Hyperspace']);
     if (extra === 'inviso') rows.push([keys ? 'V' : 'RT', 'Inviso']);

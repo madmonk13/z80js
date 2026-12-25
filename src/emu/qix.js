@@ -206,7 +206,7 @@ export class Qix {
     for (let line = 0; line < LINES; line++) {
       if (line < H) this.scanline = line;            // latched as each displayed line starts
       if (line === 0) this.pia[3].setC1('B', 0);
-      else if (line === H) { this.pia[3].setC1('B', 1); this.render(); }   // vertical sync
+      else if (line === H) { this.pia[3].setC1('B', 1); if (!this.skipVideo) this.render(); }   // vertical sync
       for (let s = 0; s < SLICES; s++) {
         this.cycleCarry += step;
         this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));

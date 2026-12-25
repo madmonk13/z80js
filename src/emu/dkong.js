@@ -173,7 +173,7 @@ export class DonkeyKong {
     for (let line = 0; line < LINES; line++) {
       if (line === VBLANK_LINE) {
         if (this.nmiEnable) this.cpu.nmi();
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       this.cpu.run(LINE_CYCLES);
       for (const c of SOUND_CYCLES) { this.snd.run(c); this.sound.sample(); }
@@ -378,7 +378,7 @@ export class DonkeyKong3 extends DonkeyKong {
       if (line === VBLANK_LINE) {
         if (this.nmiEnable) this.cpu.nmi();
         if (this.soundOn) for (const c of this.sub) c.nmi();
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       this.cycleCarry += DK3_LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));

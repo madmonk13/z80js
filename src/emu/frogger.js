@@ -126,7 +126,7 @@ export class Frogger extends Galaxian {
     for (let line = 0; line < LINES; line++) {
       if (line === VBLANK_LINE) {
         if (this.nmiEnable) this.cpu.nmi();
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       this.cpu.run(LINE_CYCLES);
       this.soundCarry += SOUND_PER_LINE;

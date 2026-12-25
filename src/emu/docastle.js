@@ -142,7 +142,7 @@ export class DoCastle {
   runFrame() {
     const slice = LINE_CYCLES / SLICES;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK_LINE) { this.render(); this.cpu.irq = true; }
+      if (line === VBLANK_LINE) { if (!this.skipVideo) this.render(); this.cpu.irq = true; }
       if (line % 33 === 0) this.sub.irq = true;      // eight a frame
       for (let k = 0; k < SLICES; k++) {
         // The main CPU stops dead while it waits on the latch.
@@ -296,3 +296,14 @@ KickRider.title = 'Kick Rider';
 KickRider.switches = [
   { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x03], ['Medium', 0x02], ['Hard', 0x01], ['Hardest', 0x00]], default: 0x03 },
 ];
+
+// Jumping Jack (1984): the Do! Run Run board on a vertical monitor, with Mr.
+// Do's Castle's switches.
+export class JumpingJack extends DoRunRun {
+  // Difficulty, rack test off, no flip, EXTRA difficulty, upright, lives.
+  applySwitches(v) { this.dsw = v.difficulty | 0x04 | 0x08 | v.extra | v.lives; }
+}
+JumpingJack.vertical = true;
+JumpingJack.id = 'jjack';
+JumpingJack.title = 'Jumping Jack';
+JumpingJack.switches = DoCastle.switches;

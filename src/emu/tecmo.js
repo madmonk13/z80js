@@ -17,7 +17,7 @@ import { Z80 } from './z80.js';
 import { YM3812 } from './ym3812.js';
 import { MSM5205 } from './msm5205.js';
 import { SoundMix, RATE } from './mixer.js';
-import { decodeTiles, rgba, run } from './video.js';
+import { decodeTiles, rgba, rotate90, run } from './video.js';
 import { defaultSwitches } from './pacman.js';
 import { capture, apply } from './state.js';
 
@@ -187,14 +187,14 @@ export class Tecmo {
     const mainLine = MAIN_CLOCK / 60 / LINES, soundLine = SOUND_CLOCK / 60 / LINES, dt = 1 / 60 / LINES;
     const samples = RATE / 60 / LINES, ticks = ADPCM_RATE / 60 / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === TOP + H) { this.cpu.irq = true; this.render(); }
+      if (line === TOP + H) { this.cpu.irq = true; if (!this.skipVideo) this.render(); }
       this.cycleCarry += mainLine;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.ym.timers(dt);
       this.sndCpu.irq = this.ym.irq;
       this.soundCarry += soundLine;
       this.soundCarry -= this.sndCpu.run(Math.floor(this.soundCarry));
-      this.adpcmCarry += ticks;
+      this.adpcmCarry += ticks * (this.adpcmRate || ADPCM_RATE) / ADPCM_RATE;
       while (this.adpcmCarry >= 1) { this.adpcmCarry -= 1; this.adpcmTick(); }
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
@@ -211,11 +211,12 @@ export class Tecmo {
       const ty = (y + TOP + sy) & 0xFF, row = ty >> 4, py = ty & 15;
       for (let x = 0; x < W; x++) {
         const tx = (x + sx) & 0x1FF, i = row * 32 + (tx >> 4), attr = ram[i + 0x200];
-        const code = (ram[i] + ((attr & 7) << 8)) % count;
+        const g = this.geminiTiles;                 // Gemini Wing: code bits 4-6, color in the low nibble
+        const code = (ram[i] + (g ? (attr & 0x70) << 4 : (attr & 7) << 8)) % count;
         const pen = pix[code * 256 + py * 16 + (tx & 15)];
         if (!pen) continue;
         const o = y * W + x;
-        out[o] = pal[base + (attr >> 4) * 16 + pen];
+        out[o] = pal[base + (g ? attr & 15 : attr >> 4) * 16 + pen];
         pri[o] |= bit;
       }
     }
@@ -250,7 +251,7 @@ export class Tecmo {
       if (!(bank & 4)) continue;
       const flags = spr[offs + 3], hide = HIDDEN_BY[flags >> 6], color = (flags & 15) * 16;
       const sizeBits = spr[offs + 2] & 3, size = 1 << sizeBits;
-      let code = spr[offs + 1] + ((bank & 0xF8) << 5);
+      let code = spr[offs + 1] + (this.rygarSprites ? (bank & 0xF0) << 4 : (bank & 0xF8) << 5);
       code &= ~((1 << (sizeBits * 2)) - 1);
       const xpos = spr[offs + 5] - ((flags & 0x10) << 4), ypos = spr[offs + 4] - ((flags & 0x20) << 3) - TOP;
       const flipX = bank & 1, flipY = bank & 2;
@@ -297,4 +298,118 @@ Silkworm.switches = [
   { id: 'bonus', label: 'Bonus', options: [['50K 200K 500K', 0x00], ['100K 300K 800K', 0x01], ['50K 200K', 0x02], ['100K 300K', 0x03],
     ['50K', 0x04], ['100K', 0x05], ['200K', 0x06], ['None', 0x07]], default: 0x00 },
   { id: 'difficulty', label: 'Difficulty', options: [['0', 0x00], ['1', 0x01], ['2', 0x02], ['3', 0x03], ['4', 0x04], ['5', 0x05]], default: 0x00 },
+];
+
+// ---------------------------------------------------------------- Rygar, Gemini Wing
+
+// Rygar: RAM at C000, the text, foreground and background at D000/D800/DC00;
+// a smaller sound board (ROM to 3FFF, RAM at 4000, the FM chip at 8000, the
+// ADPCM registers at C000/D000/E000); coins and starts at F804.
+export class Rygar extends Tecmo {
+  constructor(roms) {
+    super(roms);
+    this.button2 = 'Jump';
+    this.rygarSprites = true;
+    this.adpcmRate = 400000 / 48;
+  }
+  read(a) {
+    if (a < 0xC000) return this.roms.main[a];
+    if (a < 0xD000) return this.ram[a - 0xC000];
+    if (a < 0xD800) return this.txRam[a - 0xD000];
+    if (a < 0xDC00) return this.fgRam[a - 0xD800];
+    if (a < 0xE000) return this.bgRam[a - 0xDC00];
+    return super.read(a);
+  }
+  write(a, v) {
+    if (a < 0xC000) return;
+    if (a < 0xD000) this.ram[a - 0xC000] = v;
+    else if (a < 0xD800) this.txRam[a - 0xD000] = v;
+    else if (a < 0xDC00) this.fgRam[a - 0xD800] = v;
+    else if (a < 0xE000) this.bgRam[a - 0xDC00] = v;
+    else super.write(a, v);
+  }
+  soundRead(a) {
+    if (a < 0x4000) return this.roms.sound[a] ?? 0xFF;
+    if (a < 0x4800) return this.soundRam[a - 0x4000];
+    if (a === 0xC000) return this.latch;
+    return 0xFF;
+  }
+  soundWrite(a, v) {
+    if (a >= 0x4000 && a < 0x4800) this.soundRam[a - 0x4000] = v;
+    else if (a === 0x8000) this.ym.select(v);
+    else if (a === 0x8001) this.ym.write(v);
+    else if (a === 0xC000) { this.adpcmPos = v << 8; this.msm.hold(false); }
+    else if (a === 0xD000) this.adpcmEnd = (v + 1) << 8;
+    else if (a === 0xE000) this.msm.gain = 0.5 * (v & 15) / 15;
+  }
+  // F804: start 2, start 1, coin 2, coin 1.
+  setInputs(s) {
+    super.setInputs(s);
+    this.ports[15] = 0;
+    this.ports[4] = (s.start1 ? 2 : 0) | (s.start2 ? 1 : 0) | (s.coin ? 8 : 0);
+  }
+  // DSW A: 1 coin 1 credit, lives, upright. B: bonus, difficulty, continues.
+  applySwitches(v) {
+    const p = this.ports;
+    p[6] = 0; p[7] = 0x4 | v.lives; p[8] = v.bonus; p[9] = 0x8 | v.difficulty;
+  }
+}
+Rygar.id = 'rygar';
+Rygar.title = 'Rygar';
+Rygar.switches = [
+  { id: 'lives', label: 'Lives', options: [['2', 0x3], ['3', 0x0], ['4', 0x1], ['5', 0x2]], default: 0x0 },
+  { id: 'bonus', label: 'Bonus', options: [['50K 200K 500K', 0x0], ['100K 300K 600K', 0x1], ['200K 500K', 0x2], ['100K', 0x3]], default: 0x0 },
+  { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x0], ['Normal', 0x1], ['Hard', 0x2], ['Hardest', 0x3]], default: 0x0 },
+];
+
+// Gemini Wing: Rygar's map with the palette and sprite RAM swapped, Silkworm's
+// sound board, tile codes and colors packed differently; coins and starts at F805.
+export class GeminiWing extends Rygar {
+  constructor(roms) {
+    super(roms);
+    this.button2 = 'Grab';
+    this.rygarSprites = false;
+    this.geminiTiles = true;
+    this.adpcmRate = 384000 / 48;
+    // A vertical monitor: draw into the native buffer and turn it.
+    this.native = this.frame;
+    this.frame = new Uint32Array(W * H);
+    this.width = H; this.height = W;
+  }
+  render() {
+    const f = this.frame;
+    this.frame = this.native;
+    super.render();
+    this.frame = f;
+    rotate90(this.native, W, H, f);
+  }
+  read(a) {
+    if (a >= 0xE000 && a < 0xE800) return this.palRam[a - 0xE000];
+    if (a >= 0xE800 && a < 0xF000) return this.spriteRam[a - 0xE800];
+    return super.read(a);
+  }
+  write(a, v) {
+    if (a >= 0xE000 && a < 0xE800) { this.palRam[a - 0xE000] = v; this.setColor((a - 0xE000) >> 1); return; }
+    if (a >= 0xE800 && a < 0xF000) { this.spriteRam[a - 0xE800] = v; return; }
+    super.write(a, v);
+  }
+  soundRead(a) { return Tecmo.prototype.soundRead.call(this, a); }
+  soundWrite(a, v) { Tecmo.prototype.soundWrite.call(this, a, v); }
+  // F805: start 1, start 2, coin 1, coin 2.
+  setInputs(s) {
+    super.setInputs(s);
+    this.ports[4] = 0;
+    this.ports[5] = (s.start1 ? 1 : 0) | (s.start2 ? 2 : 0) | (s.coin ? 4 : 0);
+  }
+  // DSW A: 1 coin 1 credit. B: lives, difficulty (low nibble); bonus, demo sounds on (high).
+  applySwitches(v) {
+    const p = this.ports;
+    p[6] = 0; p[7] = 0; p[8] = v.lives | (v.difficulty << 2); p[9] = 0;
+  }
+}
+GeminiWing.id = 'gemini';
+GeminiWing.title = 'Gemini Wing';
+GeminiWing.switches = [
+  { id: 'lives', label: 'Lives', options: [['2', 0x3], ['3', 0x0], ['4', 0x1], ['5', 0x2]], default: 0x0 },
+  { id: 'difficulty', label: 'Difficulty', options: [['Normal', 0x0], ['Hard', 0x1], ['Hardest', 0x2], ['Easy', 0x3]], default: 0x0 },
 ];

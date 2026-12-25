@@ -183,7 +183,7 @@ export class WarpWarp {
     for (let line = 0; line < LINES; line++) {
       if (line === 224) {
         if (this.ballOn) this.cpu.irq = true;    // held until the program drops BALL ON
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       this.cycleCarry += perLine;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));

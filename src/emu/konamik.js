@@ -100,7 +100,7 @@ export class KonamiBoard {
     const mainLine = this.cfg.clock / REFRESH / LINES, soundLine = SOUND_CLOCK / REFRESH / LINES;
     const samples = RATE / REFRESH / LINES, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK) { this.vblank(); this.render(); }
+      if (line === VBLANK) { this.vblank(); if (!this.skipVideo) this.render(); }
       this.lineHook?.(line);
       this.cycleCarry += mainLine;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
@@ -115,7 +115,7 @@ export class KonamiBoard {
   }
   vblank() { if (this.sprites.irqEnabled) this.cpu.irq = true; }
 
-  finish() { if (this.rotated) rotate90(this.native, WIN.w, WIN.h, this.frame); }
+  finish() { if (this.rotated && !this.skipVideo) rotate90(this.native, WIN.w, WIN.h, this.frame); }
   clear(color) { this.native.fill(color); this.pri.fill(0); }
 
   // Standard inputs, active low: stick left/right/up/down, two buttons; the

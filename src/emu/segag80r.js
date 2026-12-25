@@ -202,7 +202,7 @@ export class SpaceOdyssey {
     const cyc = CLOCK / REFRESH / LINES, samples = RATE / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
       if (line === H) {
-        this.render();
+        if (!this.skipVideo) this.render();
         this.vblankLatch = 1;                      // a 555 holds this for about 60 us
         if (this.videoCtl & 0x04) this.cpu.irq = true;
       } else if (line === H + 1) this.vblankLatch = 0;

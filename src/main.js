@@ -7,10 +7,19 @@ import { Input, controlLegend } from './input.js';
 import { InputMode } from './input-mode.js';
 import { AudioOut } from './audio-out.js';
 import { store, readRomFile, withLoading, toast } from './shared.js';
-import { library, renderLibrary, server, romId } from './library.js';
+import { library, renderLibrary, server, romId, SNAKE_ID } from './library.js';
 import { TouchControls } from './touch.js';
 import { registerServiceWorker } from './sw-update.js';
 import { setupInstall } from './install.js';
+import { VERSION, UPDATED } from './version.js';
+
+// Settings shows the version (1.0.0 as 1.0) and the date the app last changed.
+{
+  const el = document.getElementById('appVersion'), [y, m, d] = UPDATED.split('-').map(Number);
+  const line = (t) => { const s = document.createElement('span'); s.textContent = t; return s; };
+  if (el) el.replaceChildren(line(`Version ${VERSION.replace(/\.0$/, '')}`),
+    line(`Updated ${new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}`));
+}
 
 const $ = (id) => document.getElementById(id);
 const SOUND_RATE = 48000;        // every board's sound source runs at this rate
@@ -173,12 +182,37 @@ window.addEventListener('pagehide', saveResume);
 
 // ---------------------------------------------------------------- ROM sets
 
+// Identify a set. Neo Geo sets often come without the system BIOS (it's
+// in its own neogeo.zip): if a set isn't recognized, try again with the BIOS
+// files from the one stored on the device or on the server.
+let biosFiles;
+async function neoBios() {
+  if (biosFiles) return biosFiles;
+  let bytes = await library.bios();
+  if (!bytes && server.files.some((f) => f.toLowerCase() === 'neogeo.zip')) {
+    try { bytes = await server.fetch(server.files.find((f) => f.toLowerCase() === 'neogeo.zip')); } catch { bytes = null; }
+  }
+  if (bytes) biosFiles = await extractAll(bytes);
+  return biosFiles;
+}
+const isBiosSet = (files) => 'sp-s2.sp1' in files && 'sfix.sfx' in files;
+const looksNeoGeo = (files) => Object.keys(files).some((n) => /^\d{3}-(p|pg)\d*\./.test(n)) && Object.keys(files).some((n) => /^\d{3}-c\d+\./.test(n));
+async function identifySet(bytes) {
+  const files = await extractAll(bytes);
+  try { return identify(files); } catch (err) {
+    if (!looksNeoGeo(files) || isBiosSet(files)) throw err;
+    const bios = await neoBios();
+    if (!bios) throw new Error('this Neo Geo set needs the BIOS: add neogeo.zip first');
+    return identify({ ...bios, ...files });
+  }
+}
+
 // Start a board from a ROM set (the zip as added) and record it.
 // keep: store the set on the device (always, for uploads). Saves, high
 // scores and resume points are keyed by the set's content either way.
 async function loadSet(bytes, name, id, keep = true) {
   if (state.paused) setPaused(false);
-  const { Board, roms } = identify(await extractAll(bytes));
+  const { Board, roms } = await identifySet(bytes);
   saveResume();                          // keep the game being left
   board = new Board(roms);
   board.applySwitches(switchValues(Board));
@@ -197,7 +231,8 @@ async function loadSet(bytes, name, id, keep = true) {
   touch.twinStick = !!board.twinStick;
   touch.stickOnly = board.buttons === 0 && !touch.twinStick;
   touch.twoButtons = board.buttons >= 2;
-  touch.threeButtons = board.buttons === 3;
+  touch.threeButtons = board.buttons >= 3;      // (a fourth button is keys and gamepad only)
+  input.fourButtons = board.buttons >= 4;
   touch.dial = !!board.dialControl;
   touch.stickDial = !!board.spinner;
   touch.dialSpeed = board.dialSpeed ?? 4;     // dial counts a frame at full push
@@ -251,7 +286,7 @@ async function loadSet(bytes, name, id, keep = true) {
 async function keepServer(file) {
   try {
     const bytes = await server.fetch(file);
-    const { Board } = identify(await extractAll(bytes));
+    const { Board } = await identifySet(bytes);
     server.learn(file, Board.title);
     const res = await library.add(file, bytes, Board.title);
     if (!res.stored) { toast('Storage is full, so this ROM set won\'t be saved. Remove some to make room.'); return; }
@@ -291,6 +326,7 @@ function refreshLibrary() {
     onServer: (file) => playServer(file),
     onKeep: (file) => keepServer(file),
     onPlay: (entry) => playEntry(entry),
+    onSnake: () => playSnake(),
     onRemove: (entry) => {
       library.remove(entry.id);
       // A set that's still on the server keeps its saves, and keeps running from there.
@@ -315,6 +351,25 @@ function refreshLibrary() {
       : 'Add a game\'s ROM set (the zip used by MAME) to enable it. Sets are kept on this device.';
 }
 
+// The built-in game: Snake, a homebrew set for the Pac-Man board (src/snake), never stored.
+async function loadSnake() {
+  const res = await fetch('src/snake/snake.zip');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  await loadSet(new Uint8Array(await res.arrayBuffer()), 'Snake', SNAKE_ID, false);
+  library.setLast(SNAKE_ID);
+  store.remove(LAST_SERVER);
+}
+
+async function playSnake() {
+  try {
+    await withLoading('Snake', loadSnake);
+    closeMenu();
+  } catch (err) {
+    toast(`Couldn't load Snake: ${err.message}`);
+  }
+  refreshLibrary();
+}
+
 async function playEntry(entry) {
   try {
     await withLoading(entry.name, async () => {
@@ -332,6 +387,13 @@ async function loadFile(file) {
   try {
     await withLoading(file.name, async () => {
       const { bytes, name } = await readRomFile(file);
+      const files = await extractAll(bytes);
+      if (isBiosSet(files) && !looksNeoGeo(files)) {
+        await library.setBios(bytes);
+        biosFiles = files;
+        toast('Neo Geo BIOS saved: Neo Geo games can now be added without it', { success: true });
+        return;
+      }
       await loadSet(bytes, name);
     });
     closeMenu();
@@ -717,11 +779,11 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', onRo
 // time each emulated frame takes, screen updates a second and the time to draw one, and
 // frames dropped because the device fell more than 4 frames behind.
 const perf = {
-  frames: 0, emuMs: 0, worstMs: 0, draws: 0, drawMs: 0, dropped: 0, since: performance.now(),
-  reset() { this.frames = this.emuMs = this.worstMs = this.draws = this.drawMs = this.dropped = 0; this.since = performance.now(); $('perfStats').hidden = !settings.perf; },
+  frames: 0, emuMs: 0, worstMs: 0, draws: 0, drawMs: 0, dropped: 0, skipped: 0, since: performance.now(),
+  reset() { this.frames = this.emuMs = this.worstMs = this.draws = this.drawMs = this.dropped = this.skipped = 0; this.since = performance.now(); $('perfStats').hidden = !settings.perf; },
   show(now, running) {
     const el = $('perfStats');
-    if (!settings.perf || !running) { el.hidden = true; this.frames = this.emuMs = this.worstMs = this.draws = this.drawMs = this.dropped = 0; this.since = now; return; }
+    if (!settings.perf || !running) { el.hidden = true; this.frames = this.emuMs = this.worstMs = this.draws = this.drawMs = this.dropped = this.skipped = 0; this.since = now; return; }
     if (now - this.since < 1000) return;
     const secs = (now - this.since) / 1000, rate = this.frames / secs, target = board.refresh;
     const avg = this.frames ? this.emuMs / this.frames : 0;
@@ -729,8 +791,8 @@ const perf = {
     el.className = rate < target * 0.97 ? 'slow' : '';
     el.textContent = `speed ${Math.round((100 * rate) / target)}%  ${rate.toFixed(1)}/${target.toFixed(1)} fps\n`
       + `emu ${avg.toFixed(1)} ms/frame (worst ${this.worstMs.toFixed(1)}, budget ${(1000 / target).toFixed(1)})\n`
-      + `screen ${(this.draws / secs).toFixed(0)} fps, draw ${(this.draws ? this.drawMs / this.draws : 0).toFixed(1)} ms${this.dropped ? `  dropped ${this.dropped}` : ''}`;
-    this.frames = this.emuMs = this.worstMs = this.draws = this.drawMs = this.dropped = 0; this.since = now;
+      + `screen ${(this.draws / secs).toFixed(0)} fps, draw ${(this.draws ? this.drawMs / this.draws : 0).toFixed(1)} ms${this.skipped ? `  skipped ${this.skipped}` : ''}${this.dropped ? `  dropped ${this.dropped}` : ''}`;
+    this.frames = this.emuMs = this.worstMs = this.draws = this.drawMs = this.dropped = this.skipped = 0; this.since = now;
   },
 };
 
@@ -756,11 +818,15 @@ function tick(now) {
     acc += dt;
     let ran = 0;
     const frameTime = 1 / board.refresh;
-    while (acc >= frameTime && ran < 4) {
+    // The frames due this tick. Only the last is drawn: the others would never be seen, so a
+    // device that falls behind skips drawing them (each board's skipVideo) and catches up.
+    const due = Math.min(4, Math.floor(acc / frameTime));
+    while (ran < due) {
       const s = input.read();
       if (board.buttons < 3) s.fire2 ||= s.fire3;   // a third button is the second's job here
       if (board.buttons < 2) s.fire ||= s.fire2;    // a second button is just fire here
       board.setInputs(s);
+      board.skipVideo = ran < due - 1;
       if (settings.perf) {
         const t0 = performance.now();
         board.runFrame();
@@ -770,6 +836,8 @@ function tick(now) {
       acc -= frameTime;
       ran++;
     }
+    board.skipVideo = false;
+    if (settings.perf && ran > 1) perf.skipped += ran - 1;
     if (ran === 4) { if (settings.perf) perf.dropped += Math.floor(acc / frameTime); acc = 0; }
     audio.flush();
     if (ran) {
@@ -794,10 +862,18 @@ function tick(now) {
   await server.refresh();
   refreshLibrary();
   const lastId = library.lastId();
-  const last = lastId ? library.entry(lastId) : null;
+  const last = lastId && lastId !== SNAKE_ID ? library.entry(lastId) : null;
   const bytes = last && await library.get(last.id);
   const lastFile = !bytes && store.get(LAST_SERVER);
-  if (bytes) {
+  if (!bytes && !(lastFile && server.files.includes(lastFile))) {
+    // The built-in Snake: the last game played, or nothing else yet.
+    try {
+      await withLoading('Snake', loadSnake);
+    } catch (err) {
+      toast(`Couldn't load Snake: ${err.message}`);
+    }
+    refreshLibrary();
+  } else if (bytes) {
     try {
       await withLoading(last.name, () => loadSet(bytes, last.name, last.id));
     } catch (err) {
@@ -808,7 +884,7 @@ function tick(now) {
   } else {
     $('loading').classList.remove('show');
   }
-  if (!board) openSheet('cartsMenu');   // first run: ask for a ROM set
+  if (!board) openSheet('cartsMenu');   // nothing loaded: ask for a ROM set
   else if (state.resumed) {
     // A reload resumes paused, so play starts when the player is ready; one
     // frame shows where the game was left.

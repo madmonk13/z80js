@@ -41,6 +41,11 @@ const BOARDS = {
     [0x14, 0x00000, 0x20000, 0xFE0000, 'rom'],
     [0x12, 0x00000, 0x20000, 0xFE0000, 'rom'],
     [0x10, 0x00000, 0x20000, 0xFE0000, 'rom']],
+  // 171-5358, small (Alien Syndrome): the same, with 64K ROM areas.
+  '5358s': [...COMMON,
+    [0x14, 0x00000, 0x10000, 0xFF0000, 'rom'],
+    [0x12, 0x00000, 0x10000, 0xFF0000, 'rom'],
+    [0x10, 0x00000, 0x10000, 0xFF0000, 'rom']],
   // 171-5521 / 5704 (Altered Beast): two 512K ROM areas and the tile bank latches.
   5521: [...COMMON,
     [0x14, 0x00000, 0x10000, 0xFF0000, 'tilebank'],
@@ -67,16 +72,17 @@ const STATE_X = ['tileBanks', 'mult', 'cmp', 'cmpBit', 'p2'];
 function put(arr, i, v, mask) { if (mask & 2) arr[i] = v >> 8; if (mask & 1) arr[i + 1] = v & 0xFF; }
 
 export class System16B {
-  saveState() { return capture(this, this.board === 5358 ? STATE : [...STATE, ...STATE_X]); }
-  loadState(s) { apply(this, this.board === 5358 ? STATE : [...STATE, ...STATE_X], s); this.remap(); for (let i = 0; i < 2048; i++) this.setColor(i); }
+  saveState() { return capture(this, this.is5358 ? STATE : [...STATE, ...STATE_X]); }
+  loadState(s) { apply(this, this.is5358 ? STATE : [...STATE, ...STATE_X], s); this.remap(); for (let i = 0; i < 2048; i++) this.setColor(i); }
 
   // roms: { main (68000, big-endian), tiles (3 planes), sprites (big-endian words), sound (Z80),
   //   samples: [ROMs by chip select] on the 5358 board, or one sample region on the others }
   // board: the ROM board number; mcuConfig: mapper registers 10-1F as an 8751 MCU leaves them (when it's simulated).
   constructor(roms, board = 5358, mcuConfig = null) {
     this.board = board;
+    this.is5358 = board === 5358 || board === '5358s';
     this.regions = BOARDS[board];
-    this.spriteBanks = board === 5358 ? SPRITE_BANKS_5358 : SPRITE_BANKS;
+    this.spriteBanks = this.is5358 ? SPRITE_BANKS_5358 : SPRITE_BANKS;
     this.mcuConfig = mcuConfig;
     this.width = W;
     this.height = H;
@@ -324,7 +330,7 @@ export class System16B {
   // The banked window: chip-select bits pick a sample ROM, bits 0-1 a 16K bank in it.
   bankByte(o) {
     const d = this.soundBank, s = this.roms.samples;
-    if (this.board !== 5358) {
+    if (!this.is5358) {
       // 5521: bit 3 picks the ROM, bits 0-2 a 16K bank; 5797 adds bit 4 (A17).
       let off = ((d & 8) >> 3) * (this.board === 5797 ? 0x40000 : 0x20000) + (d & 7) * 0x4000;
       if (this.board === 5797) off += ((d & 0x10) >> 4) * 0x20000;
@@ -368,7 +374,7 @@ export class System16B {
   runFrame() {
     const cyc = CPU_CLOCK / REFRESH / LINES, zc = Z80_CLOCK / REFRESH / LINES / 4, samples = 48000 / REFRESH / LINES / 4, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === H) { this.render(); this.vblank(); }
+      if (line === H) { if (!this.skipVideo) this.render(); this.vblank(); }
       if (line === LINES - 1) this.latchScroll();
       this.cycleCarry += cyc;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
@@ -516,6 +522,24 @@ Shinobi.title = 'Shinobi';
 Shinobi.switches = [
   { id: 'lives', label: 'Lives', options: [['2', 0x08], ['3', 0x0C], ['5', 0x04], ['240 (cheat)', 0x00]], default: 0x0C },
   { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x20], ['Normal', 0x30], ['Hard', 0x10], ['Hardest', 0x00]], default: 0x30 },
+];
+
+// Alien Syndrome (1987), set 4: the unprotected System 16B version, on the small 171-5358 ROM
+// board. One fire button.
+export class AlienSyndrome extends System16B {
+  constructor(roms) {
+    super(roms, '5358s');
+    this.buttons = 1;
+  }
+  // 1 credit to start, demo sounds on.
+  applySwitches(v) { this.dsw = 0x01 | v.lives | v.timer | v.difficulty; }
+}
+AlienSyndrome.id = 'aliensyn';
+AlienSyndrome.title = 'Alien Syndrome';
+AlienSyndrome.switches = [
+  { id: 'lives', label: 'Lives', options: [['2', 0x08], ['3', 0x0C], ['4', 0x04], ['127 (cheat)', 0x00]], default: 0x0C },
+  { id: 'timer', label: 'Timer', options: [['120', 0x00], ['130', 0x10], ['140', 0x20], ['150', 0x30]], default: 0x30 },
+  { id: 'difficulty', label: 'Difficulty', options: [['Easy', 0x80], ['Normal', 0xC0], ['Hard', 0x40], ['Hardest', 0x00]], default: 0xC0 },
 ];
 
 // Altered Beast (1988), 171-5521 ROM board: punch, kick, jump.

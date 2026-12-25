@@ -203,7 +203,7 @@ export class Phoenix {
     const samplesPerLine = RATE / 60 / LINES;
     for (let line = 0; line < LINES; line++) {
       this.line = line;
-      if (line === H) this.render();
+      if (line === H && !this.skipVideo) this.render();
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.sampleCarry += samplesPerLine;

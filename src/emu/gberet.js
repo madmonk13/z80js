@@ -115,7 +115,7 @@ export class GreenBeret {
     const sliceCycles = CLOCK / this.refresh / slices, sliceSamples = 48000 / this.refresh / slices;
     for (let k = 0; k < slices; k++) {
       // Slice 0 brings the IRQ (and the picture); every odd slice an NMI.
-      if (k === 0) { this.render(); if (this.control & cfg.irqBit) this.cpu.irq = true; }
+      if (k === 0) { if (!this.skipVideo) this.render(); if (this.control & cfg.irqBit) this.cpu.irq = true; }
       if ((k & 1) && (this.control & 1)) this.cpu.nmi();
       this.cycleCarry += sliceCycles;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));

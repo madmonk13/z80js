@@ -37,7 +37,7 @@ const ZOOM_X = [
 
 const STATE = ['ram', 'sram', 'vram', 'palettes', 'vOffset', 'vModulo', 'vBuffer', 'animSpeed', 'animOff', 'animCount', 'animFrame',
   'irqCtl', 'counter', 'posTimer', 'vblankPending', 'posPending', 'irq3Pending', 'bank', 'vectors', 'audioResult', 'latch',
-  'zBanks', 'zram', 'sramOpen', 'fixSource', 'dark', 'palBank', 'rtc', 'watchdog', 'cycleCarry', 'zCarry', 'sampleCarry', 'in0', 'in1', 'in2', 'in3',
+  'zBanks', 'nmiOn', 'nmiPending', 'zram', 'sramOpen', 'fixSource', 'dark', 'palBank', 'rtc', 'watchdog', 'cycleCarry', 'zCarry', 'sampleCarry', 'in0', 'in1', 'in2', 'in3',
   'cpu', 'snd', 'ym'];
 
 export class NeoGeo {
@@ -67,6 +67,7 @@ export class NeoGeo {
     this.zram = new Uint8Array(0x800);
     this.pens = new Uint32Array(4096);
     this.lineSprites = new Uint16Array(97);
+    this.rowPens = new Uint8Array(16);         // one sprite tile row's pens, while drawing a line
     this.frame = new Uint32Array(W * H);
     this.line = new Uint32Array(LINE_PIXELS);
 
@@ -75,7 +76,7 @@ export class NeoGeo {
       write8: (a, v) => this.write8(a, v), write16: (a, v) => this.write16(a, v),
     });
     this.snd = new Z80({ read: (a) => this.zRead(a), write: (a, v) => this.zWrite(a, v), input: (p) => this.zIn(p), output: (p, v) => this.zOut(p, v) });
-    this.ym = new YM2610(8000000, roms.v, 1);
+    this.ym = new YM2610(8000000, roms.v, 1, roms.vb || roms.v);
     this.sound = new SoundMix([this.ym], 1);
     this.in0 = 0xFF; this.in1 = 0xFF; this.in2 = 0xFFFF; this.in3 = 0xFF;
     this.applySwitches();
@@ -101,6 +102,7 @@ export class NeoGeo {
     this.bank = this.roms.p.length > 0x100000 ? 0x100000 : 0;
     this.vectors = 0; this.audioResult = 0; this.latch = 0;
     this.zBanks = new Uint8Array([0x1E, 0x0E, 0x06, 0x02]);
+    this.nmiOn = 0; this.nmiPending = 0;
     this.sramOpen = 0; this.fixSource = 0; this.dark = 0; this.palBank = 0;
     this.cycleCarry = this.zCarry = this.sampleCarry = 0;
     this.regeneratePens();
@@ -196,7 +198,7 @@ export class NeoGeo {
   ioWrite(a, v, msb, lsb) {
     switch ((a >> 16) & 0xE) {
       case 0x0: if (lsb) this.watchdog = 0; return;                       // only a low-byte write kicks the watchdog
-      case 0x2: if (msb) { this.latch = v >> 8; this.snd.nmi(); } return;      // sound command
+      case 0x2: if (msb) { this.latch = v >> 8; this.nmiPending = 1; this.checkNmi(); } return;      // sound command
       case 0x8: {
         if (!lsb) return;
         const off = (a & 0x7F) >> 1;
@@ -334,7 +336,7 @@ export class NeoGeo {
     const lo = p & 0xFF;
     if ((lo & 0x0F) >= 8 && (lo & 0x0F) <= 0x0B && (lo & 0xF0) === 0) { this.zBanks[lo - 8] = (p >> 8) & 0xFF; return 0; }
     switch (lo) {
-      case 0x00: return this.latch;
+      case 0x00: this.nmiPending = 0; return this.latch;   // reading the command clears it
       case 0x04: return this.ym.statusA();
       case 0x05: return this.ym.readData();
       case 0x06: return this.ym.statusB();
@@ -348,8 +350,13 @@ export class NeoGeo {
       case 0x06: this.ym.selectB(v); break;
       case 0x07: this.ym.writeDataB(v); break;
       case 0x0C: this.audioResult = v; break;
+      case 0x08: this.nmiOn = 1; this.checkNmi(); break;   // NMI enable
+      case 0x18: this.nmiOn = 0; break;                     // and disable
     }
   }
+  // A command interrupts the sound CPU only while its NMI is enabled; one sent
+  // while it's off waits until the driver turns it back on.
+  checkNmi() { if (this.nmiOn && this.nmiPending) { this.nmiPending = 0; this.snd.nmi(); } }
 
   // ---------------------------------------------------------------- inputs
 
@@ -372,7 +379,7 @@ export class NeoGeo {
       this.vpos = line;
       if (line === 0) this.animTick();
       if (line === VBSTART) { this.rtcFrame(); this.vblankPending = 1; this.updateIrq(); }
-      if (line >= TOP && line < TOP + H) this.parseSprites(line);
+      if (line >= TOP && line < TOP + H && !this.skipVideo) this.parseSprites(line);
       // Run the line, stopping where the raster timer fires or the vertical blank reloads it.
       let px = 0;
       while (px < LINE_PIXELS) {
@@ -399,7 +406,7 @@ export class NeoGeo {
       this.zCarry += zl;
       this.zCarry -= this.snd.run(Math.floor(this.zCarry));
       this.ym.timers(dt);
-      if (line >= TOP && line < TOP + H) this.drawLine(line);
+      if (line >= TOP && line < TOP + H && !this.skipVideo) this.drawLine(line);
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
@@ -465,16 +472,22 @@ export class NeoGeo {
       if (attr & 2) sy ^= 15;
       code &= this.tileMask;
       if (code >= this.tileCount) continue;
-      // One row of the tile: the left 8 pixels from bytes 40-43, the right 8 from 00-03.
+      // One row of the tile: the left 8 pixels from bytes 40-43, the right 8 from 00-03, four
+      // bitplanes a pixel per bit. A row with no pixels set draws nothing.
       const base = code * 128 + (sy << 2);
+      const l0 = c[base + 0x40], l1 = c[base + 0x41], l2 = c[base + 0x42], l3 = c[base + 0x43];
+      const r0 = c[base], r1 = c[base + 1], r2 = c[base + 2], r3 = c[base + 3];
+      if (!(l0 | l1 | l2 | l3 | r0 | r1 | r2 | r3)) continue;
+      const row = this.rowPens;
+      for (let bit = 0; bit < 8; bit++) {
+        row[bit] = ((l3 >> bit) & 1) << 3 | ((l1 >> bit) & 1) << 2 | ((l2 >> bit) & 1) << 1 | ((l0 >> bit) & 1);
+        row[bit + 8] = ((r3 >> bit) & 1) << 3 | ((r1 >> bit) & 1) << 2 | ((r2 >> bit) & 1) << 1 | ((r0 >> bit) & 1);
+      }
       const pal = (attr >> 8) << 4, flip = attr & 1, zt = ZOOM_X[zx];
       let px = x;
       for (let i = 0; i < 16; i++) {
-        const col = flip ? 15 - i : i;
         if (!zt[i]) continue;
-        const b = base + (col < 8 ? 0x40 : 0), bit = col & 7;
-        const pen = ((c[b + 3] >> bit) & 1) << 3 | ((c[b + 1] >> bit) & 1) << 2 | ((c[b + 2] >> bit) & 1) << 1 | ((c[b] >> bit) & 1);
-        const sx = px & 0x1FF;
+        const pen = row[flip ? 15 - i : i], sx = px & 0x1FF;
         if (pen && sx < 320) buf[sx] = pens[pal | pen];
         px++;
       }
@@ -485,7 +498,7 @@ export class NeoGeo {
       const t = v[0x7000 | (line >> 3) | (col << 5)];
       const g = ((t & 0xFFF) << 5) | (line & 7), pal = (t >> 12) << 4;
       for (let i = 0; i < 8; i++) {
-        const byte = fix[(g + [0x10, 0x18, 0x00, 0x08][i >> 1]) & fmask];
+        const byte = fix[(g + FIX_COLUMN[i >> 1]) & fmask];
         const pen = i & 1 ? byte >> 4 : byte & 15;
         if (pen) buf[col * 8 + i] = pens[pal | pen];
       }
@@ -493,6 +506,9 @@ export class NeoGeo {
     this.frame.set(buf.subarray(LEFT, LEFT + W), (line - TOP) * W);
   }
 }
+
+// Where each pair of a fix tile's pixels comes from, left to right.
+const FIX_COLUMN = [0x10, 0x18, 0x00, 0x08];
 
 function onLine(line, y, rows) {
   const h = (rows === 0 || rows > 0x20 ? 0x20 : rows) * 16;
@@ -519,3 +535,63 @@ export class MetalSlugX extends NeoGeo {
   }
 }
 MetalSlugX.id = 'mslugx'; MetalSlugX.title = 'Metal Slug X'; MetalSlugX.switches = [];
+
+// ---------------------------------------------------------------- more cartridges
+//
+// Most cartridges are plain: the same board with the four buttons A-D.
+export class NeoGeoCart extends NeoGeo {
+  constructor(roms) {
+    super(roms);
+    this.buttons = 4;
+    this.fireName = 'A'; this.button2 = 'B'; this.button3 = 'C'; this.button4 = 'D';
+  }
+}
+NeoGeoCart.buttonMap = [['fire', 0x10], ['fire2', 0x20], ['fire3', 0x40], ['fire4', 0x80]];
+
+// Fatal Fury 2 and Super Sidekicks carry a protection chip in the bank-switch
+// window: writes to certain addresses load a 32-bit value, others shift it
+// left a byte, and reads at those addresses return its top byte (some with
+// the nibbles swapped). The game checks the answers.
+const PROT_LOAD = { 0x11112: 0xFF000000, 0x33332: 0x0000FFFF, 0x44442: 0x00FF0000, 0x55552: 0xFF00FF00, 0x56782: 0xF05A3601, 0x42812: 0x81422418 };
+const PROT_SHIFT = new Set([0x55550, 0xFFFF0, 0xFF000, 0x36000, 0x36004, 0x36008, 0x3600C]);
+const PROT_READ = new Set([0x55550, 0xFFFF0, 0x00000, 0xFF000, 0x36000, 0x36008]);
+const PROT_READ_SWAPPED = new Set([0x36004, 0x3600C]);
+export class NeoGeoProtectedCart extends NeoGeoCart {
+  saveState() { return { ...super.saveState(), prot: this.prot }; }
+  loadState(s) { super.loadState(s); this.prot = s.prot ?? 0; }
+  reset() { super.reset(); this.prot = 0; }
+  read16(a) {
+    if ((a >> 20) !== 2) return super.read16(a);
+    const o = a & 0xFFFFE, top = this.prot >>> 24;
+    if (PROT_READ.has(o)) return top;
+    if (PROT_READ_SWAPPED.has(o)) return ((top >> 4) | (top << 4)) & 0xFF;
+    return 0;
+  }
+  write(a, v, msb, lsb) {
+    if ((a >> 20) !== 2) { super.write(a, v, msb, lsb); return; }
+    const o = a & 0xFFFFE;
+    if (o in PROT_LOAD) this.prot = PROT_LOAD[o];
+    else if (PROT_SHIFT.has(o)) this.prot = (this.prot << 8) >>> 0;
+  }
+}
+
+// [id, title, protected?]
+export const NEO_CARTS = [
+  ['kof94', "The King of Fighters '94"], ['kof95', "The King of Fighters '95"], ['kof96', "The King of Fighters '96"],
+  ['kof97', "The King of Fighters '97"], ['samsho', 'Samurai Shodown'], ['samsho2', 'Samurai Shodown II'],
+  ['fatfury1', 'Fatal Fury: King of Fighters'], ['fatfury2', 'Fatal Fury 2', true], ['fatfursp', 'Fatal Fury Special'],
+  ['rbff1', 'Real Bout Fatal Fury'], ['aof', 'Art of Fighting'], ['aof2', 'Art of Fighting 2'], ['lastblad', 'The Last Blade'],
+  ['wakuwak7', 'Waku Waku 7'], ['blazstar', 'Blazing Star'],
+  ['gpilots', 'Ghost Pilots'], ['viewpoin', 'Viewpoint'], ['alpham2', 'Alpha Mission II'], ['shocktro', 'Shock Troopers'],
+  ['nam1975', 'NAM-1975'], ['mutnat', 'Mutation Nation'], ['sengoku', 'Sengoku'], ['sengoku2', 'Sengoku 2'],
+  ['twinspri', 'Twinkle Star Sprites'], ['kotm', 'King of the Monsters'], ['bjourney', "Blue's Journey"],
+  ['crsword', 'Crossed Swords'], ['puzzledp', 'Puzzle De Pon!'], ['neobombe', 'Neo Bomberman'],
+  ['miexchng', 'Money Puzzle Exchanger'], ['turfmast', 'Neo Turf Masters'],
+  ['ssideki', 'Super Sidekicks', true], ['bstars', 'Baseball Stars Professional'], ['ridhero', 'Riding Hero'],
+  ['lresort', 'Last Resort'], ['ncombat', 'Ninja Combat'],
+].map(([id, title, prot]) => {
+  const Base = prot ? NeoGeoProtectedCart : NeoGeoCart;
+  const cls = { [id]: class extends Base {} }[id];
+  Object.assign(cls, { id, title, switches: [] });
+  return cls;
+});

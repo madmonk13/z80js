@@ -41,7 +41,15 @@ const CPS_B = {
   B12: [0x60, 0x0402, 0, 0, 0, 0, 0x6c, [0x6a, 0x68, 0x66, 0x64], [0x02, 0x04, 0x08, 0x00, 0x00]],
   BAT3: [0x00, 0x0000, 0x46, 0x44, 0x42, 0x40, 0x60, [0x6e, 0x6c, 0x6a, 0x68], [0x20, 0x12, 0x12, 0x00, 0x00]],
   BAT4: [0x00, 0x0000, 0x46, 0x44, 0x42, 0x40, 0x68, [0x66, 0x64, 0x62, 0x60], [0x20, 0x10, 0x02, 0x00, 0x00]],
-  // CPS-2 boards all use this one.
+  B02: [0x60, 0x0002, 0, 0, 0, 0, 0x6c, [0x6a, 0x68, 0x66, 0x64], [0x02, 0x04, 0x08, 0x00, 0x00]],
+  B03: [0x64, 0x0003, 0, 0, 0, 0, 0x70, [0x6e, 0x6c, 0x6a, 0x68], [0x20, 0x10, 0x08, 0x00, 0x00]],
+  B13: [0x6e, 0x0403, 0, 0, 0, 0, 0x62, [0x64, 0x66, 0x68, 0x6a], [0x20, 0x02, 0x04, 0x00, 0x00]],
+  B15: [0x4e, 0x0405, 0, 0, 0, 0, 0x42, [0x44, 0x46, 0x48, 0x4a], [0x04, 0x02, 0x20, 0x00, 0x00]],
+  B16: [0x40, 0x0406, 0, 0, 0, 0, 0x4c, [0x4a, 0x48, 0x46, 0x44], [0x10, 0x0a, 0x0a, 0x00, 0x00]],
+  BT1: [0x72, 0x0800, 0x4e, 0x4c, 0x4a, 0x48, 0x68, [0x66, 0x64, 0x62, 0x60], [0x20, 0x04, 0x08, 0x12, 0x12]],
+  BT2: [0x00, 0x0000, 0x5e, 0x5c, 0x5a, 0x58, 0x60, [0x6e, 0x6c, 0x6a, 0x68], [0x30, 0x08, 0x30, 0x00, 0x00]],
+  BT7: [0x00, 0x0000, 0, 0, 0, 0, 0x6c, [0, 0, 0, 0], [0x14, 0x02, 0x14, 0x00, 0x00]],
+  // CPS-2 boards all use this one (and the later CPS-1 boards, CPS-B-21 default).
   NOBATTRY: [0x00, 0x0000, 0x40, 0x42, 0x44, 0x46, 0x66, [0x68, 0x6a, 0x6c, 0x6e], [0x02, 0x04, 0x08, 0x30, 0x30]],
 };
 
@@ -90,7 +98,7 @@ export class CPS1 {
     this.snd = new Z80({ read: (a) => this.soundRead(a), write: (a, v) => this.soundWrite(a, v) });
     this.ym = new YM2151(Z80_CLOCK, 1);
     this.oki = new OKIM6295(1000000, roms.samples || new Uint8Array(0x40000), 0.9);
-    this.sound = new SoundMix([this.ym, this.oki], 1);
+    this.sound = new SoundMix([this.ym, this.oki], cfg.gain ?? 1);
     this.in0 = 0xFF; this.in1 = 0xFFFF; this.in2 = 0xFF; this.dial = 0;
     this.applySwitches(defaultSwitches(this.constructor.switches));
     this.reset();
@@ -212,7 +220,7 @@ export class CPS1 {
     const samples = 48000 / REFRESH / LINES, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
       if (line === TOP + H) {
-        this.render();
+        if (!this.skipVideo) this.render();
         this.objBuf.set(this.gfxram.subarray(this.base(0, 0x800), this.base(0, 0x800) + 0x800));
         this.cpu.irq = 2;
         this.frameCount = (this.frameCount + 1) >>> 0;
@@ -315,7 +323,8 @@ export class CPS1 {
         if (l === 1) { if ((code === 0x0020 && !cfg.cps2) || (cfg.kludge === 3 && code === 0xF020)) blank = true; }
         else if (code < lo || code > hi || (l === 2 && cfg.kludge === 4 && code >= 0x1E00 && code < 0x5400)) blank = true;
         if (l === 3 && cfg.kludge === 2 && code < 0x0E00) code += 0x1000;
-        code += bank;
+        if (cfg.mapper) { code = this.mapGfx(1 << l, code); if (code < 0) blank = true; }
+        else code += bank;
         if (!blank && code < maxTile) {
           const flipX = attr & 0x20, flipY = attr & 0x40;
           const row = flipY ? size - 1 - py : py;
@@ -352,6 +361,7 @@ export class CPS1 {
       if ((((obj[i * 8 + 6] << 8) | obj[i * 8 + 7]) & 0xFF00) === 0xFF00) { last = i - 1; break; }
     }
     const draw = (code, col, fx, fy, sx, sy) => {
+      if (cfg.mapper && (code = this.mapGfx(1, code)) < 0) return;
       if (code >= this.count16) return;
       const colBase = col * 16;
       for (let y = 0; y < 16; y++) {
@@ -388,6 +398,32 @@ export class CPS1 {
     }
   }
 }
+
+// The B-board's graphics ROM decoder (a PAL on later boards): each tile
+// code, in 8x8 units (16x16 tiles count 2, 32x32 tiles 8), falls in a range
+// that says which layers may use it and which bank of ROMs it comes from;
+// codes outside every range for a layer read as transparent.
+// The answers are looked up in a table per layer, built on first use from mapGfxSearch.
+CPS1.prototype.mapGfx = function mapGfx(type, code) {
+  if (code >= 0x10000 || code < 0) return this.mapGfxSearch(type, code);
+  const maps = this.gfxMaps || (this.gfxMaps = []);
+  let t = maps[type];
+  if (!t) {
+    t = maps[type] = new Int32Array(0x10000);
+    for (let c = 0; c < 0x10000; c++) t[c] = this.mapGfxSearch(type, c);
+  }
+  return t[code];
+};
+CPS1.prototype.mapGfxSearch = function mapGfxSearch(type, code) {
+  const m = this.cfg.mapper, shift = type === 2 ? 0 : type === 8 ? 3 : 1, u = code << shift;
+  for (const [types, start, end, bank] of m.ranges) {
+    if (u < start || u > end || !(types & type)) continue;
+    let base = 0;
+    for (let i = 0; i < bank; i++) base += m.sizes[i];
+    return (base + (u & (m.sizes[bank] - 1))) >> shift;
+  }
+  return -1;
+};
 
 // The graphics ROMs hold four bitplanes interleaved a byte at a time in each
 // 32-bit group; unpack them to one pen per byte, eight pixels per group.
@@ -445,3 +481,53 @@ game(Knights, 'knights', 'Knights of the Round', { cpsb: 'BAT4', kludge: 3, dsw:
 
 export class CaptainCommando extends CPS1 {}
 game(CaptainCommando, 'captcomm', 'Captain Commando', { cpsb: 'BAT3', dsw: [0xFF, 0xF4, 0x9F], button2: 'Jump' });
+
+// ---------------------------------------------------------------- more CPS-1 games
+//
+// Each with its B-board's graphics decoder: [layers, first, last, bank] in 8x8 units, layer
+// bits 1 sprites, 2 scroll 1 (8x8), 4 scroll 2 (16x16), 8 scroll 3 (32x32).
+const SPR = 1, S1 = 2, S2 = 4, S3 = 8, ALL = 15;
+const MAPPERS = {
+  TK24B1: { sizes: [0x8000, 0x8000], ranges: [[SPR, 0, 0x5fff, 0], [S1, 0x6000, 0x7fff, 0], [S2, 0x4000, 0x7fff, 1], [S3, 0, 0x3fff, 1]] },
+  WL24B: { sizes: [0x8000, 0x4000], ranges: [[SPR, 0, 0x4fff, 0], [S3, 0x5000, 0x6fff, 0], [S1, 0x7000, 0x7fff, 0], [S2, 0, 0x3fff, 1]] },
+  AR24B: { sizes: [0x8000], ranges: [[SPR, 0, 0x2fff, 0], [S1, 0x3000, 0x3fff, 0], [S2, 0x4000, 0x5fff, 0], [S3, 0x6000, 0x7fff, 0]] },
+  NM24B: { sizes: [0x8000], ranges: [[SPR | S2, 0, 0x3fff, 0], [S1, 0x4000, 0x47ff, 0], [SPR | S2, 0x4800, 0x67ff, 0], [S3, 0x6800, 0x7fff, 0]] },
+  KD29B: { sizes: [0x8000, 0x8000], ranges: [[SPR, 0, 0x7fff, 0], [SPR, 0x8000, 0x8fff, 1], [S2, 0x9000, 0xbfff, 1], [S1, 0xc000, 0xd7ff, 1], [S3, 0xd800, 0xffff, 1]] },
+  CA24B: { sizes: [0x8000], ranges: [[SPR | S2, 0, 0x2fff, 0], [S3, 0x3000, 0x4fff, 0], [S1, 0x5000, 0x57ff, 0], [SPR | S2, 0x5800, 0x7fff, 0]] },
+  MS24B: { sizes: [0x8000], ranges: [[SPR, 0, 0x3fff, 0], [S1, 0x4000, 0x4fff, 0], [S2, 0x5000, 0x6fff, 0], [S3, 0x7000, 0x7fff, 0]] },
+  RT24B: { sizes: [0x8000, 0x8000], ranges: [[SPR, 0, 0x53ff, 0], [S1, 0x5400, 0x6fff, 0], [S3, 0x7000, 0x7fff, 0], [S3, 0, 0x3fff, 1], [S2, 0x2800, 0x7fff, 1], [SPR, 0x5400, 0x7fff, 1]] },
+  VA24B: { sizes: [0x8000], ranges: [[ALL, 0, 0x7fff, 0]] },
+  PKB10B: { sizes: [0x8000], ranges: [[S1, 0, 0x0fff, 0], [SPR | S2, 0x1000, 0x5fff, 0], [S3, 0x6000, 0x7fff, 0]] },
+  QD22B: { sizes: [0x4000], ranges: [[ALL, 0, 0x3fff, 0]] },
+  RCM63B: { sizes: [0x8000, 0x8000, 0x8000, 0x8000], ranges: [[ALL, 0, 0x7fff, 0], [ALL, 0x8000, 0xffff, 1], [ALL, 0x10000, 0x17fff, 2], [ALL, 0x18000, 0x1ffff, 3]] },
+  S9263B: { sizes: [0x8000, 0x8000, 0x8000], ranges: [[SPR, 0, 0x7fff, 0], [SPR, 0x8000, 0xffff, 1], [SPR, 0x10000, 0x11fff, 2], [S3, 0x2000, 0x3fff, 2], [S1, 0x4000, 0x4fff, 2], [S2, 0x5000, 0x7fff, 2]] },
+};
+// Street Fighter II' buttons on four: light and heavy punch, light and heavy kick (the kicks are on the extra input).
+const SF2_4 = { buttons: 4, fireName: 'Light punch', button2: 'Light kick', button3: 'Heavy punch', button4: 'Heavy kick',
+  map: [['fire', 0x10], ['fire2', 0x100], ['fire3', 0x40], ['fire4', 0x400]] };
+// [class name, id, title, CPS-B, mapper, DIP switches, extra config]
+export const CPS1_MORE = [
+  ['DynastyWars', 'dynwar', 'Dynasty Wars', 'B02', 'TK24B1', [0xFF, 0xFF, 0xFF], { gain: 0.85, buttons: 3, fireName: 'Attack left', button2: 'Attack right', button3: 'Special' }],
+  ['Willow', 'willow', 'Willow', 'B03', 'WL24B', [0xFF, 0xFF, 0xFA], { button2: 'Jump' }],
+  ['UNSquadron', 'unsquad', 'U.N. Squadron', 'B11', 'AR24B', [0xFF, 0xFC, 0x9F], { gain: 0.7, button2: 'Special weapon' }],
+  ['Nemo', 'nemo', 'Nemo', 'B15', 'NM24B', [0xFF, 0xFC, 0x9F], { gain: 0.85, button2: 'Jump' }],
+  ['KingOfDragons', 'kod', 'The King of Dragons', 'BT2', 'KD29B', [0xFF, 0xFC, 0x9F], { button2: 'Jump' }],
+  ['CarrierAirWing', 'cawing', 'Carrier Air Wing', 'B16', 'CA24B', [0xFF, 0xFC, 0x9F], { button2: 'Special' }],
+  ['MagicSword', 'msword', 'Magic Sword', 'B13', 'MS24B', [0xFF, 0xBC, 0x9F], { gain: 0.55, button2: 'Jump' }],
+  ['ThreeWonders', '3wonders', 'Three Wonders', 'BT1', 'RT24B', [0xFF, 0x9A, 0x99], { button2: 'Jump' }],
+  ['Varth', 'varth', 'Varth: Operation Thunderstorm', 'B04', 'VA24B', [0xFF, 0xF4, 0x9F], { gain: 0.75, clock: 12000000, rotate: true, button2: 'Bomb' }],
+  ['Pnickies', 'pnickj', 'Pnickies', 'NOBATTRY', 'PKB10B', [0xFF, 0xFC, 0xDF], { clock: 12000000, button2: 'Rotate' }],
+  ['QuizAndDragons', 'qad', 'Quiz & Dragons', 'BT7', 'QD22B', [0xFF, 0xF4, 0xFF],
+    { clock: 12000000, buttons: 4, fireName: 'Answer 1', button2: 'Answer 2', button3: 'Answer 3', button4: 'Answer 4', map: [['fire', 0x10], ['fire2', 0x20], ['fire3', 0x40], ['fire4', 0x80]] }],
+  ['MegaMan', 'megaman', 'Mega Man: The Power Battle', 'NOBATTRY', 'RCM63B', [0xFF, 0xFE, 0xFF], { clock: 12000000, buttons: 3, fireName: 'Shoot', button2: 'Jump', button3: 'Special' }],
+  ['SF2ChampionEdition', 'sf2ce', "Street Fighter II': Champion Edition", 'NOBATTRY', 'S9263B', [0xFF, 0xFC, 0x9F], { clock: 12000000, ...SF2_4 }],
+  ['SF2HyperFighting', 'sf2hf', "Street Fighter II': Hyper Fighting", 'NOBATTRY', 'S9263B', [0xFF, 0xFC, 0x9F], { gain: 0.7, clock: 12000000, ...SF2_4 }],
+].map(([name, id, title, cpsb, mapper, dsw, extra]) => {
+  const cls = { [name]: class extends CPS1 {
+    constructor(roms) {
+      super(roms);
+      for (const k of ['fireName', 'button3', 'button4']) if (extra[k]) this[k] = extra[k];
+    }
+  } }[name];
+  return game(cls, id, title, { cpsb, mapper: MAPPERS[mapper], dsw, ...extra });
+});

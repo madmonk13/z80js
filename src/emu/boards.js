@@ -22,17 +22,17 @@
 //   Board.stateVersion   (optional) bumped when older saved states no longer restore correctly
 
 import { Galaga } from './galaga.js';
-import { PacMan, MsPacMan, JrPacMan, Piranha, CrushRoller, PuckMan, PacManPlus, Eyes, MrTNT, LizardWizard, Ponpoko, JumpShot, MakeTrax, MagicBrush, DreamShopper } from './pacman.js';
-import { Galaxian, MoonCresta, Eagle, UniWarS, Pisces, BlackHole, Swarm, RedUFO, MoonAlien, WarOfTheBugs } from './galaxian.js';
+import { PacMan, Snake, MsPacMan, JrPacMan, Piranha, CrushRoller, PuckMan, PacManPlus, Eyes, MrTNT, LizardWizard, Ponpoko, JumpShot, MakeTrax, MagicBrush, DreamShopper, VanVanCar } from './pacman.js';
+import { Galaxian, MoonCresta, Eagle, CheckMan, KingAndBalloon, UniWarS, Pisces, BlackHole, Swarm, RedUFO, MoonAlien, WarOfTheBugs, Azurian } from './galaxian.js';
 import { DonkeyKong, DonkeyKongJr, DonkeyKong3 } from './dkong.js';
 import { Frogger } from './frogger.js';
-import { Scramble, Amidar, SuperCobra, ArmoredCar, TazzMania, Anteater } from './scramble.js';
+import { Scramble, Amidar, SuperCobra, ArmoredCar, TazzMania, Anteater, TheEnd, Atlantis, LostTomb } from './scramble.js';
 import { DigDug } from './digdug.js';
 import { TimePilot, Pooyan } from './timeplt.js';
 import { MrDo } from './mrdo.js';
-import { SatansHollow, Tron, Tapper, Kick, DominoMan, Timber, SolarFox, Wacko, Journey, DiscsOfTron } from './mcr.js';
-import { Rampage, Sarge, SpyHunter, CraterRaider } from './mcr3.js';
-import { ElevatorAction, JungleKing, FrontLine } from './taitosj.js';
+import { SatansHollow, Tron, Tapper, Kick, DominoMan, Timber, SolarFox, Wacko, Journey, DiscsOfTron, TwoTigers } from './mcr.js';
+import { Rampage, Sarge, SpyHunter, CraterRaider, DemolitionDerby } from './mcr3.js';
+import { ElevatorAction, JungleKing, FrontLine, AlpineSki, WildWestern, TimeTunnel, WaterSki, BioAttack, SeaFighterPoseidon, SpaceCruiser, TinStar, HighWayRace } from './taitosj.js';
 import { Bosconian, Xevious, SuperXevious } from './bosco.js';
 import { Berzerk, Frenzy } from './berzerk.js';
 import { RallyX, NewRallyX } from './rallyx.js';
@@ -43,13 +43,13 @@ import { Phoenix, Pleiads } from './phoenix.js';
 import { SpaceInvaders, SpaceInvadersPartII, SpaceInvadersCV, LunarRescue, GalaxyWars, OzmaWars } from './invaders.js';
 import { LadyBug, CosmicAvenger, SnapJack } from './ladybug.js';
 import { C1942 } from './c1942.js';
-import { DoCastle, DoRunRun, DoWildRide, KickRider } from './docastle.js';
-import { Popeye } from './popeye.js';
+import { DoCastle, DoRunRun, DoWildRide, KickRider, JumpingJack } from './docastle.js';
+import { Popeye, SkySkipper } from './popeye.js';
 import { Pengo } from './pengo.js';
 import { BombJack } from './bombjack.js';
 import { MarioBros } from './mario.js';
 import { MoonPatrol } from './mpatrol.js';
-import { Zaxxon } from './zaxxon.js';
+import { Zaxxon, CongoBongo } from './zaxxon.js';
 import { GhostsNGoblins } from './gng.js';
 import { Asteroids, AsteroidsDeluxe, LunarLander } from './asteroids.js';
 import { Tempest } from './tempest.js';
@@ -59,7 +59,7 @@ import { StarWars, EmpireStrikesBack } from './starwars.js';
 import { ReturnOfTheJedi } from './jedi.js';
 import { Kangaroo } from './kangaroo.js';
 import { TailGunner } from './tailg.js';
-import { Silkworm } from './tecmo.js';
+import { Silkworm, Rygar, GeminiWing } from './tecmo.js';
 import { RoboCop, HeavyBarrel } from './dec0.js';
 import { Aliens, Ajax, CrimeFighters, SuperContra, GangBusters, BottomOfTheNinth } from './konamik.js';
 import { TMNT, MissingInAction } from './tmnt.js';
@@ -71,17 +71,17 @@ import { SpaceOdyssey } from './segag80r.js';
 import { StarCastle, RipOff, ArmorAttack, SolarQuest } from './cinemat.js';
 import { RushNAttack, GreenBeretJ, MrGoemon } from './gberet.js';
 import { YieArKungFu } from './yiear.js';
-import { Qbert, MadPlanets, Krull, QbertsQubes } from './gottlieb.js';
+import { Qbert, MadPlanets, Krull, QbertsQubes, SuperQbert } from './gottlieb.js';
 import { LegendOfKage } from './lkage.js';
-import { Shinobi, AlteredBeast, GoldenAxe } from './segas16b.js';
+import { Shinobi, AlienSyndrome, AlteredBeast, GoldenAxe } from './segas16b.js';
 import { Tutankham, JunoFirst } from './tutankhm.js';
 import { RocNRope } from './rocnrope.js';
-import { ShaolinsRoad } from './shaolins.js';
+import { ShaolinsRoad, Kicker } from './shaolins.js';
 import { TimePilot84 } from './tp84.js';
 import { BurgerTime } from './btime.js';
 import { Gyruss } from './gyruss.js';
 import { Qix, ZooKeeper } from './qix.js';
-import { CrazyClimber } from './cclimber.js';
+import { CrazyClimber, CrazyKong } from './cclimber.js';
 import { PunchOut } from './punchout.js';
 import { DoubleDragon } from './ddragon.js';
 import { Salamander } from './nemesis.js';
@@ -92,10 +92,10 @@ import { deco56Decrypt } from './decocrypt.js';
 import { RollingThunder, WonderMomo, Genpei, ReturnOfIshtar, HoppingMappy, SkyKidDeluxe } from './namcos86.js';
 import { SmashTV, TotalCarnage, MortalKombat, Trog, Narc } from './midyunit.js';
 import { RType, RType2, HammerinHarry, MajorTitle, BattleChopper, NinjaSpirit, ImageFight, HeroTonma, XMultiply, DragonBreed, AirDuel, Gallop } from './m72.js';
-import { MetalSlug, MetalSlug2, MetalSlugX } from './neogeo.js';
-import { Strider, Mercs, FinalFight, StreetFighter2, GhoulsNGhosts, ForgottenWorlds, Game1941, Knights, CaptainCommando } from './cps1.js';
+import { MetalSlug, MetalSlug2, MetalSlugX, NEO_CARTS } from './neogeo.js';
+import { Strider, Mercs, FinalFight, StreetFighter2, GhoulsNGhosts, ForgottenWorlds, Game1941, Knights, CaptainCommando, CPS1_MORE } from './cps1.js';
 import { Gorf, WizardOfWor, RobbyRoto, SpaceZap, ExtraBases, SeaWolf2 } from './astrocade.js';
-import { Robotron, Joust, Bubbles, Splat, Stargate, Defender, Sinistar, Colony7, Mayday } from './williams.js';
+import { Robotron, Joust, Bubbles, Splat, Stargate, Defender, Sinistar, Colony7, Mayday, AlienArena } from './williams.js';
 
 const BOARDS = [
   // ---- Taito SJ
@@ -108,6 +108,112 @@ const BOARDS = [
     assemble: (c) => ({
       main: placeAt(0x12000, [[0, c.ic69], [0x1000, c.ic68], [0x2000, c.ic67], [0x3000, c.ic66], [0x4000, c.ic65], [0x5000, c.ic64], [0x6000, c.ic55], [0x7000, c.ic54]]),
       sound: cat(c.ic70, c.ic71), gfx: cat(c.ic1, c.ic2, c.ic3, c.ic4, c.ic5, c.ic6, c.ic7, c.ic8), mcu: c.mcu, prom: c.prom,
+    }),
+  },
+  {
+    Board: AlpineSki,
+    chips: [
+      ...['16.069', '17.068', '18.067', '19.066', '20.065', '21.064', '22.055', '23.054', '13.070', '24.001', '25.002', '26.003', '27.004']
+        .map((n) => [`rh${n}`, 0x1000, [new RegExp(`^rh${n.replace('.', '\\.')}$`)]]),
+      ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, ['16.069', '17.068', '18.067', '19.066', '20.065', '21.064', '22.055', '23.054'].map((n, i) => [i * 0x1000, c[`rh${n}`]])),
+      sound: c['rh13.070'], gfx: cat(c['rh24.001'], c['rh25.002'], c['rh26.003'], c['rh27.004']), prom: c.prom,
+    }),
+  },
+  {
+    Board: WildWestern,
+    chips: [
+      ...[['01', ''], ['02', 'd'], ['03', 'd'], ['04', 'd'], ['05', 'd'], ['06', 'd'], ['07', ''], ['08', ''], ['09', ''], ['10', ''], ['11', ''], ['12', ''], ['13', ''], ['14', '']]
+        .map(([n, r]) => [`ww${n}`, 0x1000, [new RegExp(`^ww${n}${r}(\\.bin)?$`)]]),
+      ['prom', 0x100, [/^ww17/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, ['01', '02', '03', '04', '05', '06', '07'].map((n, i) => [i * 0x1000, c[`ww${n}`]])),
+      sound: c.ww14, gfx: cat(c.ww08, c.ww09, c.ww10, c.ww11, c.ww12, c.ww13), prom: c.prom,
+    }),
+  },
+  {
+    Board: SpaceCruiser,
+    chips: [
+      ...['01.69', '02.68', '03.67', '04.66', '05.65', '06.64', '07.55', '08.54', '09.53', '10.52', '11.1', '12.2', '13.3', '14.4', '15.5', '16.6', '17.70', '18.71', '19.72']
+        .map((n) => [`cg${n}`, 0x1000, [new RegExp(`^cg${n.replace('.', '\\.')}$`)]]),
+      ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, [...['01.69', '02.68', '03.67', '04.66', '05.65', '06.64', '07.55', '08.54'].map((n, i) => [i * 0x1000, c[`cg${n}`]]),
+        [0x10000, c['cg09.53']], [0x11000, c['cg10.52']]]),
+      sound: cat(c['cg17.70'], c['cg18.71'], c['cg19.72']), gfx: cat(...['11.1', '12.2', '13.3', '14.4', '15.5', '16.6'].map((n) => c[`cg${n}`])), prom: c.prom,
+    }),
+  },
+  {
+    Board: TinStar,
+    chips: [
+      ...['69', '68', '67', '66', '65', '64', '55', '54', '70', '71', '72', '1', '2', '3', '4', '5', '6', '7', '8'].map((n) => [`ts${n}`, 0x1000, [new RegExp(`^ts\\.${n}$`)]]),
+      ['mcu', 0x800, [/^a10-12/]], ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, ['69', '68', '67', '66', '65', '64', '55', '54'].map((n, i) => [i * 0x1000, c[`ts${n}`]])),
+      sound: cat(c.ts70, c.ts71, c.ts72), gfx: cat(...['1', '2', '3', '4', '5', '6', '7', '8'].map((n) => c[`ts${n}`])), mcu: c.mcu, prom: c.prom,
+    }),
+  },
+  {
+    Board: HighWayRace,
+    chips: [
+      ...Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0')).map((n) => [`hw${n}`, 0x1000, [new RegExp(`^hw_race\\.${n}$`)]]),
+      ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, ['01', '02', '03', '04', '05', '06', '07', '08'].map((n, i) => [i * 0x1000, c[`hw${n}`]])),
+      sound: cat(c.hw17, c.hw18), gfx: cat(...['09', '10', '11', '12', '13', '14', '15', '16'].map((n) => c[`hw${n}`])), prom: c.prom,
+    }),
+  },
+  {
+    Board: TimeTunnel,
+    chips: [
+      ...['01.69', '02.68', '03.67', '04.66', '05.65', '06.64', '07.55', '08.54', '09.53', '10.52', '11.1', '12.2', '13.3', '14.4', '15.5', '16.6', '17.7', '18.8', '19.70']
+        .map((n) => [`un${n}`, 0x1000, [new RegExp(`^un${n.replace('.', '\\.')}$`)]]),
+      ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, [...['01.69', '02.68', '03.67', '04.66', '05.65', '06.64', '07.55', '08.54'].map((n, i) => [i * 0x1000, c[`un${n}`]]),
+        [0x10000, c['un09.53']], [0x11000, c['un10.52']]]),
+      sound: c['un19.70'], gfx: cat(...['11.1', '12.2', '13.3', '14.4', '15.5', '16.6', '17.7', '18.8'].map((n) => c[`un${n}`])), prom: c.prom,
+    }),
+  },
+  {
+    Board: WaterSki,
+    chips: [
+      ...['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14'].map((n) => [`a${n}`, 0x1000, [new RegExp(`^a03-${n}$`)]]),
+      ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, ['01', '02', '03', '04', '05', '06', '07'].map((n, i) => [i * 0x1000, c[`a${n}`]])),
+      sound: cat(c.a13, c.a14), gfx: cat(c.a08, c.a09, c.a10, c.a11, c.a12), prom: c.prom,
+    }),
+  },
+  {
+    Board: BioAttack,
+    chips: [
+      ...['01.69', '02.68', '03.67', '04.66', '05.65', '06.64', '07.55', '08.54', '09.1', '10.2', '11.3', '12.4', '13.5', '14.6', '15.7', '16.8', '17.70']
+        .map((n) => [`aa8${n}`, 0x1000, [new RegExp(`^aa8-${n.replace('.', '\\.')}$`)]]),
+      ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, ['01.69', '02.68', '03.67', '04.66', '05.65', '06.64', '07.55', '08.54'].map((n, i) => [i * 0x1000, c[`aa8${n}`]])),
+      sound: c['aa817.70'], gfx: cat(...['09.1', '10.2', '11.3', '12.4', '13.5', '14.6', '15.7', '16.8'].map((n) => c[`aa8${n}`])), prom: c.prom,
+    }),
+  },
+  {
+    Board: SeaFighterPoseidon,
+    chips: [
+      ...['01.1', '02.2', '03.3', '04.6', '05.7', '06.4', '07.5', '08.9', '09.10'].map((n) => [`a${n}`, 0x2000, [new RegExp(`^a14-${n.replace('.', '\\.')}$`)]]),
+      ['s1', 0x1000, [/^a14-10\.70$/]], ['s2', 0x1000, [/^a14-11\.71$/]], ['mcu', 0x800, [/^a14-12/]], ['prom', 0x100, [/^eb16\.22/]],
+    ],
+    assemble: (c) => ({
+      main: placeAt(0x12000, [[0, c['a01.1']], [0x2000, c['a02.2']], [0x4000, c['a03.3']], [0x6000, c['a04.6']], [0x10000, c['a05.7']]]),
+      sound: cat(c.s1, c.s2), gfx: cat(c['a06.4'], c['a07.5'], c['a08.9'], c['a09.10']), mcu: c.mcu, prom: c.prom,
     }),
   },
   {
@@ -161,6 +267,18 @@ const BOARDS = [
     assemble: (c) => ({
       main: cat(c.p0, c.p1), squeak: cat(c.u5, c.u4),
       bg: cat(c.bg0, c.bg1).map((v) => v ^ 0xFF), fg: cat(c.fg0, c.fg1, c.fg2, c.fg3),
+    }),
+  },
+  {
+    Board: DemolitionDerby,
+    chips: [
+      ['p0', 0x8000, [/^pro0\.3b/]], ['p1', 0x8000, [/^pro1\.5b/]], ['u5', 0x2000, [/^tcs_u5/]], ['u4', 0x2000, [/^tcs_u4/]],
+      ['bg0', 0x2000, [/^bg0\.15a/]], ['bg1', 0x2000, [/^bg1\.14b/]],
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => [`fg${n}`, 0x4000, [new RegExp(`^dd_fg-${n}`)]]),
+    ],
+    assemble: (c) => ({
+      main: cat(c.p0, c.p1), squeak: cat(c.u5, c.u4),
+      bg: cat(c.bg0, c.bg1).map((v) => v ^ 0xFF), fg: cat(c.fg0, c.fg4, c.fg1, c.fg5, c.fg2, c.fg6, c.fg3, c.fg7),
     }),
   },
   {
@@ -246,6 +364,22 @@ const BOARDS = [
     }),
   },
   {
+    // Snake, z80js's built-in game (src/snake): a homebrew set for the Pac-Man board.
+    Board: Snake,
+    chips: [
+      ['main0', 0x1000, [/^snake\.6e$/]],
+      ['main1', 0x1000, [/^snake\.6f$/]],
+      ['main2', 0x1000, [/^snake\.6h$/]],
+      ['main3', 0x1000, [/^snake\.6j$/]],
+      ['tiles', 0x1000, [/^snake\.5e$/]],
+      ['sprites', 0x1000, [/^snake\.5f$/]],
+      ['palette', 0x20, [/^snake\.7f$/]],
+      ['lut', 0x100, [/^snake\.4a$/]],
+      ['wave', 0x100, [/^snake\.1m$/]],
+    ],
+    assemble: (c) => ({ main: cat(c.main0, c.main1, c.main2, c.main3), tiles: c.tiles, sprites: c.sprites, palette: c.palette, lut: c.lut, wave: c.wave }),
+  },
+  {
     Board: PacMan,
     chips: [
       ['main0', 0x1000, [/^pacman\.6e/]],
@@ -312,6 +446,19 @@ const BOARDS = [
       },
     };
   }),
+  {
+    Board: VanVanCar,
+    chips: [
+      ...['1\\.50', '2\\.51', '3\\.52', '4\\.53', '5\\.39'].map((n, i) => [`m${i}`, 0x1000, [new RegExp(`^van-${n}$`)]]),
+      ['tiles', 0x1000, [/^van-20\.18$/]], ['sprites', 0x1000, [/^van-21\.19$/]],
+      ['palette', 0x20, [/^6331-1\.6$/]], ['lut', 0x100, [/^6301-1\.37$/]],
+    ],
+    assemble: (c) => {
+      const ext = new Uint8Array(0x4000).fill(0xFF);
+      ext.set(c.m4, 0);
+      return { main: cat(c.m0, c.m1, c.m2, c.m3), ext, tiles: c.tiles, sprites: c.sprites, palette: c.palette, lut: c.lut, wave: new Uint8Array(0x100) };
+    },
+  },
   {
     Board: DreamShopper,
     chips: [
@@ -525,6 +672,18 @@ const BOARDS = [
     },
   },
   {
+    Board: JumpingJack,
+    chips: [
+      ...['j1', 'j3', 'j4', 'j2', 'j6', 'j7', 'j8', 'j9'].map((n) => [n, 0x2000, [new RegExp(`^${n}\\.bin$`)]]),
+      ['sub', 0x4000, [/^j0\.bin$/]], ['chars', 0x4000, [/^j5\.bin$/]], ['palette', 0x200, [/^bprom1\.bin$/]],
+    ],
+    assemble: (c) => {
+      const main = new Uint8Array(0xA000);         // 0000-1FFF and 4000-9FFF
+      main.set(c.j1, 0); main.set(c.j3, 0x4000); main.set(c.j4, 0x6000); main.set(c.j2, 0x8000);
+      return { main, sub: c.sub, chars: c.chars, sprites: cat(c.j6, c.j7, c.j8, c.j9), palette: c.palette.subarray(0, 0x100) };
+    },
+  },
+  {
     Board: KickRider,
     chips: [
       ...['k1', 'k3', 'k4', 'k2', 'k6', 'k7', 'k8', 'k9'].map((n) => [n, 0x2000, [new RegExp(`^${n}$`)]]),
@@ -551,6 +710,20 @@ const BOARDS = [
       main.set(c.w1, 0); main.set(c.w3, 0x4000); main.set(c.w4, 0x6000); main.set(c.w2, 0x8000);
       return { main, sub: c.sub, chars: c.chars, sprites: cat(c.w6, c.w7, c.w8, c.w9), palette: c.palette };
     },
+  },
+  {
+    Board: SkySkipper,
+    chips: [
+      ...['2a', '2b', '2c', '2d', '2e', '2f', '2g'].map((n) => [`c${n}`, 0x1000, [new RegExp(`^tnx1-c\\.${n}$`)]]),
+      ['chars', 0x800, [/^tnx1-v\.3h$/]],
+      ...['1e', '2e', '3e', '5e'].map((n) => [`t${n}`, 0x1000, [new RegExp(`^tnx1-t\\.${n}$`)]]),
+      ['bgPal', 0x20, [/^tnx1-t\.4a$/]], ['charPal', 0x20, [/^tnx1-t\.1a$/]],
+      ['spriteLo', 0x100, [/^tnx1-t\.3a$/]], ['spriteHi', 0x100, [/^tnx1-t\.2a$/]],
+    ],
+    assemble: (c) => ({
+      main: cat(c.c2a, c.c2b, c.c2c, c.c2d, c.c2e, c.c2f, c.c2g, new Uint8Array(0x1000).fill(0xFF)), chars: c.chars,
+      sprites: cat(c.t1e, c.t2e, c.t3e, c.t5e), bgPal: c.bgPal, charPal: c.charPal, spriteLo: c.spriteLo, spriteHi: c.spriteHi,
+    }),
   },
   {
     Board: Popeye,
@@ -661,6 +834,18 @@ const BOARDS = [
       mountains: c.bg3l, hills: c.bg3k, city: c.bg3h,
       charPal: c.charPal, bgPal: c.bgPal, spritePal: c.spritePal, spriteLut: c.spriteLut,
     }),
+  },
+  {
+    // No sound ROM: a stand-in that idles (a branch to itself, every vector pointing at it or at an RTI).
+    Board: AlienArena,
+    chips: Array.from({ length: 12 }, (_, i) => [`r${i + 1}`, 0x1000, [new RegExp(`^aarom${String(i + 1).padStart(2, '0')}$`)]]),
+    assemble: (c) => {
+      const sound = new Uint8Array(0x1000).fill(0x3B);
+      sound[0] = 0x20; sound[1] = 0xFE;
+      for (const v of [0xFF8, 0xFFA, 0xFFC]) { sound[v] = 0xF0; sound[v + 1] = 0x02; }
+      sound[0xFFE] = 0xF0; sound[0xFFF] = 0x00;
+      return { main: cat(c.r10, c.r11, c.r12), sound, banked: cat(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => c[`r${n}`])) };
+    },
   },
   {
     Board: Joust,
@@ -778,6 +963,20 @@ const BOARDS = [
     }),
   },
   {
+    // Chips are named congoN.bin (older dumps) or tip_top_rom_N.
+    Board: CongoBongo,
+    chips: [
+      ...[[1, 0x2000], [2, 0x2000], [3, 0x2000], [4, 0x2000], [5, 0x1000], [6, 0x2000], [7, 0x2000], [8, 0x2000], [9, 0x2000],
+        [10, 0x2000], [11, 0x2000], [12, 0x2000], [13, 0x2000], [14, 0x2000], [15, 0x2000], [16, 0x2000], [17, 0x2000]]
+        .map(([n, size]) => [`c${n}`, size, [new RegExp(`^congo${n}\\.bin$`), new RegExp(`^tip_top_rom_${n}\\.`), new RegExp(`^congo_rev_c_rom${n}a?\\.`)]]),
+      ['palette', 0x100, [/^congo\.u68$/, /^mr019\.u87$/]],
+    ],
+    assemble: (c) => ({
+      main: cat(c.c1, c.c2, c.c3, c.c4), sound: c.c17, chars: c.c5, tiles: cat(c.c8, c.c9, c.c10),
+      sprites: cat(c.c12, c.c13, c.c11, c.c14, c.c16, c.c15), map: cat(c.c6, c.c7), palette: c.palette,
+    }),
+  },
+  {
     Board: Zaxxon,
     chips: [
       ...[[3, 0x2000], [2, 0x2000], [1, 0x1000], [14, 0x800], [15, 0x800], [6, 0x2000], [5, 0x2000], [4, 0x2000],
@@ -853,6 +1052,7 @@ const BOARDS = [
     [Swarm, ['swarm1\\.bin', 'swarm2\\.bin', 'swarm3\\.bin', 'swarm4\\.bin', 'swarm5\\.bin'], ['swarma\\.bin', 'swarmb\\.bin'], '6l\\.bpr'],
     [RedUFO, ['ru1a', 'ru2a', 'ru3a', 'ru4a', 'ru5a', 'ru6a'], ['ruhja', 'rukla'], '6l\\.bpr'],
     [MoonAlien, ['galx\\.u', 'prg2\\.bin', 'prg3\\.bin', 'superg\\.y', 'prg5\\.bin'], ['ca1\\.bin', 'ca2\\.bin'], '6l\\.bpr'],
+    [Azurian, [['pgm\\.1', 0, 0x1000], ['pgm\\.2', 0x1000, 0x1000], ['pgm\\.3', 0x2000, 0x1000]], ['gfx\\.1', 'gfx\\.2'], 'l06_prom\\.bin'],
     [WarOfTheBugs, ['warofbug\\.u', 'warofbug\\.v', 'warofbug\\.w', 'warofbug\\.y', 'warofbug\\.z'], ['warofbug\\.1k', 'warofbug\\.1j'], 'warofbug\\.clr'],
   ].map(([Board, main, gfx, palette]) => {
     const re = (p) => [new RegExp(`^${p}$`)];
@@ -1042,6 +1242,32 @@ const BOARDS = [
     }),
   },
   {
+    Board: TheEnd,
+    chips: [
+      ...['13_1t', '14_2t', '15_3t', '16_4t', '17_5t', '18_6t'].map((n, i) => [`main${i}`, 0x800, [new RegExp(`^ic${n}\\.bin$`)]]),
+      ['sound0', 0x800, [/^ic56_1\.bin$/]], ['sound1', 0x800, [/^ic55_2\.bin$/]],
+      ['gfx0', 0x800, [/^ic30_2c\.bin$/]], ['gfx1', 0x800, [/^ic31_1c\.bin$/]], ['palette', 0x20, [/^6331-1j\.86$/]],
+    ],
+    assemble: (c) => ({ main: cat(...[0, 1, 2, 3, 4, 5].map((n) => c[`main${n}`])), sound: cat(c.sound0, c.sound1), gfx: cat(c.gfx0, c.gfx1), palette: c.palette }),
+  },
+  {
+    Board: Atlantis,
+    chips: [
+      ...['2c', '2e', '2f', '2h', '2j', '2l'].map((n, i) => [`main${i}`, 0x800, [new RegExp(`^${n}$`)]]),
+      ['sound0', 0x800, [/^ot1\.5c$/]], ['sound1', 0x800, [/^ot2\.5d$/]], ['sound2', 0x800, [/^ot3\.5e$/]],
+      ['gfx0', 0x800, [/^5f$/]], ['gfx1', 0x800, [/^5h$/]], ['palette', 0x20, [/^c01s\.6e$/]],
+    ],
+    assemble: (c) => ({ main: cat(...[0, 1, 2, 3, 4, 5].map((n) => c[`main${n}`])), sound: cat(c.sound0, c.sound1, c.sound2), gfx: cat(c.gfx0, c.gfx1), palette: c.palette }),
+  },
+  {
+    Board: LostTomb,
+    chips: [
+      ...[['2c'], ['2e'], ['2f'], ['2h', '2h-easy'], ['2j'], ['2l'], ['2m']].map((ns, i) => [`main${i}`, 0x1000, ns.map((n) => new RegExp(`^${n}$`))]),
+      ['sound0', 0x800, [/^5c$/]], ['sound1', 0x800, [/^5d$/]], ['gfx0', 0x800, [/^5f$/]], ['gfx1', 0x800, [/^5h$/]], ['palette', 0x20, [/^ltprom$/]],
+    ],
+    assemble: (c) => ({ main: cat(...[0, 1, 2, 3, 4, 5, 6].map((n) => c[`main${n}`])), sound: cat(c.sound0, c.sound1), gfx: cat(c.gfx0, c.gfx1), palette: c.palette }),
+  },
+  {
     Board: Amidar,
     chips: [
       ['main0', 0x1000, [/^amidar\.2c$/]],
@@ -1084,6 +1310,32 @@ const BOARDS = [
     ],
     assemble: (c) => ({
       main: cat(...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => c[`main${n}`])), gfx: cat(c.gfxB, c.gfxD, c.gfxA, c.gfxC), palette: c.palette,
+    }),
+  },
+  {
+    Board: CheckMan,
+    chips: [
+      ...[1, 2, 3, 4, 5].map((n) => [`main${n}`, 0x800, [new RegExp(`^cm${n}$`)]]),
+      ['snd0', 0x800, [/^cm13$/]], ['snd1', 0x800, [/^cm14$/]],
+      ['gfx0', 0x800, [/^cm11$/]], ['gfx1', 0x800, [/^cm9$/]],
+      ['palette', 0x20, [/^checkman\.clr$/]],
+    ],
+    assemble: (c) => ({
+      main: cat(c.main1, c.main2, c.main3, c.main4, c.main5), sound: cat(c.snd0, c.snd1),
+      gfx: cat(c.gfx0, c.gfx0, c.gfx1, c.gfx1), palette: c.palette,
+    }),
+  },
+  {
+    Board: KingAndBalloon,
+    chips: [
+      ['main0', 0x1000, [/^prg1\.7f$/]], ['main1', 0x1000, [/^prg2\.7j$/]], ['main2', 0x800, [/^prg3\.7l$/]],
+      ['snd0', 0x800, [/^kbe1\.ic4$/]], ['snd1', 0x800, [/^kbe2\.ic5$/]], ['snd2', 0x800, [/^kbe3\.ic6$/]], ['snd3', 0x800, [/^kbe2\.ic7$/]],
+      ['gfx0', 0x800, [/^chg1\.1h$/]], ['gfx1', 0x800, [/^chg2\.1k$/]],
+      ['palette', 0x20, [/^kb2-1$/]],
+    ],
+    assemble: (c) => ({
+      main: cat(c.main0, c.main1, c.main2), sound: cat(c.snd0, c.snd1, c.snd2, c.snd3),
+      gfx: cat(c.gfx0, c.gfx0, c.gfx1, c.gfx1), palette: c.palette,
     }),
   },
   {
@@ -1579,6 +1831,19 @@ const BOARDS = [
     }),
   },
   {
+    Board: TwoTigers,
+    chips: [
+      ...[2, 3, 4, 5].map((n) => [`main${n}`, 0x2000, [new RegExp(`^cpu_d${n}`)]]),
+      ...[7, 8, 9].map((n) => [`sound${n}`, 0x1000, [new RegExp(`^ssio_a${n}`)]]),
+      ['bg0', 0x2000, [/^2tgrbg0/]], ['bg1', 0x2000, [/^2tgrbg1/]],
+      ...['d', 'c', 'b', 'a'].map((n) => [`fg${n}`, 0x2000, [new RegExp(`^vid_${n}1`)]]),
+    ],
+    assemble: (c) => ({
+      main: cat(c.main2, c.main3, c.main4, c.main5), sound: cat(c.sound7, c.sound8, c.sound9),
+      bg: cat(c.bg0, c.bg1), fg: cat(c.fgd, c.fgc, c.fgb, c.fga),
+    }),
+  },
+  {
     Board: Tron,
     chips: [
       ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => [`main_${n}`, 0x2000, [new RegExp(`^scpu_pg${n}`)]]),
@@ -1904,6 +2169,17 @@ const BOARDS = [
     },
   },
   {
+    Board: Kicker,
+    chips: [['d9', 0x2000, [/^477-?l03\.d9$/]], ['d10', 0x4000, [/^477-?l04\.d10$/]], ['d11', 0x4000, [/^477-?l05\.d11$/]],
+      ['a10', 0x2000, [/^477-?k06\.a10$/]], ['a11', 0x2000, [/^477-?k07\.a11$/]], ['h15', 0x4000, [/^477-?k02\.h15$/]], ['h14', 0x4000, [/^477-?k01\.h14$/]],
+      ['r', 0x100, [/^477j10\.a12$/]], ['g', 0x100, [/^477j11\.a13$/]], ['b', 0x100, [/^477j12\.a14$/]],
+      ['clut', 0x100, [/^477j09\.b8$/]], ['slut', 0x100, [/^477j08\.f16$/]]],
+    assemble: (c) => ({
+      main: cat(c.d9, c.d10, c.d11), chars: cat(c.a10, c.a11), sprites: cat(c.h15, c.h14),
+      red: c.r, green: c.g, blue: c.b, charLut: c.clut, spriteLut: c.slut,
+    }),
+  },
+  {
     Board: ShaolinsRoad,
     chips: [['d8', 0x2000, [/^kikrd8/]], ['d9', 0x4000, [/^kikrd9/]], ['d11', 0x4000, [/^kikrd11/]],
       ['c6', 0x2000, [/^shaolins\.6$/]], ['c7', 0x2000, [/^shaolins\.7$/]], ['h14', 0x4000, [/^kikrh14/]], ['h13', 0x4000, [/^kikrh13/]],
@@ -1997,6 +2273,20 @@ const BOARDS = [
       main: cat(c.cc11, c.cc10, c.cc09, c.cc08, c.cc07),
       gfx: placeAt(0x4000, [[0, c.cc06], [0x1000, c.cc04], [0x2000, c.cc05], [0x3000, c.cc03]]),
       big: cat(c.cc02, c.cc01), palette: cat(c.pr1, c.pr2, c.pr3), samples: cat(c.cc13, c.cc12),
+    }),
+  },
+  {
+    // Crazy Kong: program d05-07 to n05-12, tiles n11-06/k11-04/l11-05/h11-03, the big sprite c11-02/a11-01,
+    // palette PROMs v6/u6/t6, voice samples cc13j/cc12j.
+    Board: CrazyKong,
+    chips: [...['d05-07', 'f05-08', 'h05-09', 'k05-10', 'l05-11', 'n05-12', 'n11-06', 'k11-04', 'l11-05', 'h11-03'].map((n) => [n, 0x1000, [new RegExp(`^${n}\\.bin$`)]]),
+      ['c11', 0x800, [/^c11-02\.bin$/]], ['a11', 0x800, [/^a11-01\.bin$/]],
+      ...['v6', 'u6', 't6'].map((n) => [n, 0x20, [new RegExp(`^prom\\.${n}$`)]]),
+      ['s13', 0x1000, [/^cc13j\.bin$/]], ['s12', 0x1000, [/^cc12j\.bin$/]]],
+    assemble: (c) => ({
+      main: cat(c['d05-07'], c['f05-08'], c['h05-09'], c['k05-10'], c['l05-11'], c['n05-12']),
+      gfx: cat(c['n11-06'], c['k11-04'], c['l11-05'], c['h11-03']), big: cat(c.c11, c.a11),
+      palette: cat(c.v6, c.u6, c.t6), samples: cat(c.s13, c.s12),
     }),
   },
   {
@@ -2190,6 +2480,25 @@ const BOARDS = [
     }),
   },
   {
+    Board: Rygar,
+    chips: [['p5', 0x8000, [/^5\.5p$/, /^cpu_5p\.bin$/, /^5p\.bin$/]], ['m5', 0x4000, [/^cpu_5m\.bin$/]], ['j5', 0x8000, [/^cpu_5j\.bin$/]],
+      ['snd', 0x2000, [/^cpu_4h\.bin$/]], ['chars', 0x8000, [/^cpu_8k\.bin$/]], ['adpcm', 0x4000, [/^cpu_1f\.bin$/]],
+      ...['6k', '6j', '6h', '6g', '6p', '6o', '6n', '6l', '6f', '6e', '6c', '6b'].map((n) => [`v${n}`, 0x8000, [new RegExp(`^vid_${n}\\.bin$`)]])],
+    assemble: (c) => ({
+      main: placeAt(0x18000, [[0, c.p5], [0x8000, c.m5], [0x10000, c.j5]]), sound: c.snd, chars: c.chars,
+      sprites: cat(c.v6k, c.v6j, c.v6h, c.v6g), fg: cat(c.v6p, c.v6o, c.v6n, c.v6l), bg: cat(c.v6f, c.v6e, c.v6c, c.v6b), adpcm: c.adpcm,
+    }),
+  },
+  {
+    Board: GeminiWing,
+    chips: [['p4', 0x10000, [/^gw04-5s(\.rom)?$/, /^4-5s$/]], ['p5', 0x10000, [/^gw05-6s(\.rom)?$/, /^5-6s$/]],
+      ...[1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((n) => [`g${n}`, null, [new RegExp(`^gw${String(n).padStart(2, '0')}-`)]])],
+    assemble: (c) => ({
+      main: cat(c.p4, c.p5), sound: c.g3, chars: c.g2, sprites: cat(c.g6, c.g7, c.g8, c.g9),
+      fg: cat(c.g10, c.g11, c.g12, c.g13), bg: cat(c.g14, c.g15, c.g16, c.g17), adpcm: c.g1,
+    }),
+  },
+  {
     Board: Silkworm,
     chips: [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((n) => [`s${n}`, null, [new RegExp(`^silkworm\\.${n}$`)]])],
     assemble: (c) => ({
@@ -2310,6 +2619,55 @@ const BOARDS = [
     [CaptainCommando, ['cce_23d', 0, 'swap'], ['cc_22d', 0x80000, 'swap'], ['cc_24d', 0x100000, 'even'], ['cc_28d', 0x100000, 'odd'],
       { size: 0x400000, files: [['gfx_01', 0, 2], ['gfx_03', 2, 2], ['gfx_02', 4, 2], ['gfx_04', 6, 2], ['gfx_05', 0x200000, 2], ['gfx_07', 0x200002, 2], ['gfx_06', 0x200004, 2], ['gfx_08', 0x200006, 2]] },
       'cc_09', ['cc_18', 'cc_19']],
+    // More CPS-1 games (the boards' chip names, with their socket suffixes).
+    ...[
+      ['dynwar', ['30.11f', 0, 'even'], ['35.11h', 0, 'odd'], ['31.12f', 0x40000, 'even'], ['36.12h', 0x40000, 'odd'], ['tkm-9.8h', 0x80000, 'swap'],
+        { size: 0x400000, files: [['tkm-5.7a', 0, 2], ['tkm-8.9a', 2, 2], ['tkm-6.3a', 4, 2], ['tkm-7.5a', 6, 2], ['tkm-1.8a', 0x200000, 2], ['tkm-4.10a', 0x200002, 2], ['tkm-2.4a', 0x200004, 2], ['tkm-3.6a', 0x200006, 2]] },
+        'tke_17.12b', ['tke_18.11c', 'tke_19.12c']],
+      ['willow', ['wlu_30.11f', 0, 'even'], ['35.11h', 0, 'odd'], ['wlu_31.12f', 0x40000, 'even'], ['wlu_36.12h', 0x40000, 'odd'], ['wlm-32.8h', 0x80000, 'swap'],
+        { size: 0x300000, files: [['wlm-7.7a', 0, 2], ['wlm-5.9a', 2, 2], ['wlm-3.3a', 4, 2], ['wlm-1.5a', 6, 2],
+          ['wl_24.7d', 0x200000, 1], ['wl_14.7c', 0x200001, 1], ['wl_26.9d', 0x200002, 1], ['wl_16.9c', 0x200003, 1], ['wl_20.3d', 0x200004, 1], ['wl_10.3c', 0x200005, 1], ['wl_22.5d', 0x200006, 1], ['wl_12.5c', 0x200007, 1]] },
+        'wl_09.12b', ['wl_18.11c', 'wl_19.12c']],
+      ['unsquad', ['aru_30.11f', 0, 'even'], ['aru_35.11h', 0, 'odd'], ['aru_31.12f', 0x40000, 'even'], ['aru_36.12h', 0x40000, 'odd'], ['ar-32m.8h', 0x80000, 'swap'],
+        { size: 0x200000, files: [['ar-5m.7a', 0, 2], ['ar-7m.9a', 2, 2], ['ar-1m.3a', 4, 2], ['ar-3m.5a', 6, 2]] },
+        'ar_09.12b', ['aru_18.11c']],
+      ['nemo', ['nme_30a.11f', 0, 'even'], ['nme_35a.11h', 0, 'odd'], ['nme_31a.12f', 0x40000, 'even'], ['nme_36a.12h', 0x40000, 'odd'], ['nm-32m.8h', 0x80000, 'swap'],
+        { size: 0x200000, files: [['nm-5m.7a', 0, 2], ['nm-7m.9a', 2, 2], ['nm-1m.3a', 4, 2], ['nm-3m.5a', 6, 2]] },
+        'nme_09.12b', ['nme_18.11c', 'nme_19.12c']],
+      ['kod', ['kde_30a.11e', 0, 'even'], ['kde_37a.11f', 0, 'odd'], ['kde_31a.12e', 0x40000, 'even'], ['kde_38a.12f', 0x40000, 'odd'],
+        ['kd_28.9e', 0x80000, 'even'], ['kd_35.9f', 0x80000, 'odd'], ['kd_29.10e', 0xC0000, 'even'], ['kd_36a.10f', 0xC0000, 'odd'],
+        { size: 0x400000, files: [['kd-5m.4a', 0, 2], ['kd-7m.6a', 2, 2], ['kd-1m.3a', 4, 2], ['kd-3m.5a', 6, 2], ['kd-6m.4c', 0x200000, 2], ['kd-8m.6c', 0x200002, 2], ['kd-2m.3c', 0x200004, 2], ['kd-4m.5c', 0x200006, 2]] },
+        'kd_9.12a', ['kd_18.11c', 'kd_19.12c']],
+      ['cawing', ['cae_30a.11f', 0, 'even'], ['cae_35a.11h', 0, 'odd'], ['cae_31a.12f', 0x40000, 'even'], ['cae_36a.12h', 0x40000, 'odd'], ['ca-32m.8h', 0x80000, 'swap'],
+        { size: 0x200000, files: [['ca-5m.7a', 0, 2], ['ca-7m.9a', 2, 2], ['ca-1m.3a', 4, 2], ['ca-3m.5a', 6, 2]] },
+        'ca_9.12b', ['ca_18.11c', 'ca_19.12c']],
+      ['msword', ['mse_30.11f', 0, 'even'], ['mse_35.11h', 0, 'odd'], ['mse_31.12f', 0x40000, 'even'], ['mse_36.12h', 0x40000, 'odd'], ['ms-32m.8h', 0x80000, 'swap'],
+        { size: 0x200000, files: [['ms-5m.7a', 0, 2], ['ms-7m.9a', 2, 2], ['ms-1m.3a', 4, 2], ['ms-3m.5a', 6, 2]] },
+        'ms_09.12b', ['ms_18.11c', 'ms_19.12c']],
+      ['3wonders', ['rte_30a.11f', 0, 'even'], ['rte_35a.11h', 0, 'odd'], ['rte_31a.12f', 0x40000, 'even'], ['rte_36a.12h', 0x40000, 'odd'],
+        ['rt_28a.9f', 0x80000, 'even'], ['rt_33a.9h', 0x80000, 'odd'], ['rte_29a.10f', 0xC0000, 'even'], ['rte_34a.10h', 0xC0000, 'odd'],
+        { size: 0x400000, files: [['rt-5m.7a', 0, 2], ['rt-7m.9a', 2, 2], ['rt-1m.3a', 4, 2], ['rt-3m.5a', 6, 2], ['rt-6m.8a', 0x200000, 2], ['rt-8m.10a', 0x200002, 2], ['rt-2m.4a', 0x200004, 2], ['rt-4m.6a', 0x200006, 2]] },
+        'rt_9.12b', ['rt_18.11c', 'rt_19.12c']],
+      ['varth', ['vae_30b.11f', 0, 'even'], ['vae_35b.11h', 0, 'odd'], ['vae_31b.12f', 0x40000, 'even'], ['vae_36b.12h', 0x40000, 'odd'],
+        ['vae_28b.9f', 0x80000, 'even'], ['vae_33b.9h', 0x80000, 'odd'], ['vae_29b.10f', 0xC0000, 'even'], ['vae_34b.10h', 0xC0000, 'odd'],
+        { size: 0x200000, files: [['va-5m.7a', 0, 2], ['va-7m.9a', 2, 2], ['va-1m.3a', 4, 2], ['va-3m.5a', 6, 2]] },
+        'va_09.12b', ['va_18.11c', 'va_19.12c']],
+      ['pnickj', ['pnij_36.12f', 0, 'even'], ['pnij_42.12h', 0, 'odd'],
+        { size: 0x200000, files: [['pnij_09.4b', 0, 1], ['pnij_01.4a', 1, 1], ['pnij_13.9b', 2, 1], ['pnij_05.9a', 3, 1], ['pnij_26.5e', 4, 1], ['pnij_18.5c', 5, 1], ['pnij_38.8h', 6, 1], ['pnij_32.8f', 7, 1],
+          ['pnij_10.5b', 0x100000, 1], ['pnij_02.5a', 0x100001, 1], ['pnij_14.10b', 0x100002, 1], ['pnij_06.10a', 0x100003, 1], ['pnij_27.7e', 0x100004, 1], ['pnij_19.7c', 0x100005, 1], ['pnij_39.9h', 0x100006, 1], ['pnij_33.9f', 0x100007, 1]] },
+        'pnij_17.13b', ['pnij_24.12c', 'pnij_25.13c']],
+      ['qad', ['qdu_36a.12f', 0, 'even'], ['qdu_42a.12h', 0, 'odd'], ['qdu_37a.13f', 0x40000, 'even'], ['qdu_43a.13h', 0x40000, 'odd'],
+        { size: 0x100000, files: [['qd_09.4b', 0, 1], ['qd_01.4a', 1, 1], ['qd_13.9b', 2, 1], ['qd_05.9a', 3, 1], ['qd_24.5e', 4, 1], ['qd_17.5c', 5, 1], ['qd_38.8h', 6, 1], ['qd_32.8f', 7, 1]] },
+        'qd_23.13b', ['qdu_30.12c', 'qdu_31.13c']],
+      ['megaman', ['rcmu_23b.8f', 0, 'swap'], ['rcmu_22b.7f', 0x80000, 'swap'], ['rcmu_21a.6f', 0x100000, 'swap'],
+        { size: 0x800000, files: [['rcm_01.3a', 0, 2], ['rcm_02.4a', 2, 2], ['rcm_03.5a', 4, 2], ['rcm_04.6a', 6, 2], ['rcm_05.7a', 0x200000, 2], ['rcm_06.8a', 0x200002, 2], ['rcm_07.9a', 0x200004, 2], ['rcm_08.10a', 0x200006, 2],
+          ['rcm_10.3c', 0x400000, 2], ['rcm_11.4c', 0x400002, 2], ['rcm_12.5c', 0x400004, 2], ['rcm_13.6c', 0x400006, 2], ['rcm_14.7c', 0x600000, 2], ['rcm_15.8c', 0x600002, 2], ['rcm_16.9c', 0x600004, 2], ['rcm_17.10c', 0x600006, 2]] },
+        'rcm_09.11a', ['rcm_18.11c', 'rcm_19.12c']],
+      ...[['sf2ce', 's92e_23b.8f', 's92_22b.7f', 's92_21a.6f'], ['sf2hf', 's2te_23.8f', 's2te_22.7f', 's2te_21.6f']].map(([id, a, b, c]) => [id, [a, 0, 'swap'], [b, 0x80000, 'swap'], [c, 0x100000, 'swap'],
+        { size: 0x600000, files: [['s92-1m.3a', 0, 2], ['s92-3m.5a', 2, 2], ['s92-2m.4a', 4, 2], ['s92-4m.6a', 6, 2], ['s92-5m.7a', 0x200000, 2], ['s92-7m.9a', 0x200002, 2], ['s92-6m.8a', 0x200004, 2], ['s92-8m.10a', 0x200006, 2],
+          ['s92-10m.3c', 0x400000, 2], ['s92-12m.5c', 0x400002, 2], ['s92-11m.4c', 0x400004, 2], ['s92-13m.6c', 0x400006, 2]] },
+        's92_09.11a', ['s92_18.11c', 's92_19.12c']]),
+    ].map(([id, ...rest]) => [CPS1_MORE.find((b) => b.id === id), ...rest]),
   ].map(cpsEntry),
   ...[
     // Neo Geo: [Board, game number, P ROMs as [name, size, swap halves?], V ROM count, C ROM count]
@@ -2317,6 +2675,46 @@ const BOARDS = [
     [MetalSlug2, '241', [['241-p1', 0x100000], ['241-p2', 0x200000]], 2, 4],
     [MetalSlugX, '250', [['250-p1', 0x100000], ['250-p2', 0x400000]], 3, 6],
   ].map(neoEntry),
+  // More Neo Geo cartridges: id -> [game number, P ROMs, V ROMs (ADPCM-A), V ROMs for ADPCM-B when the
+  // cartridge has its own, C ROMs (a count, or names)]. Names without a dash take the game number.
+  ...Object.entries({
+    kof94: ['055', ['p1'], ['v1', 'v2', 'v3'], [], 8],
+    kof95: ['084', ['p1'], ['v1', 'v2', 'v3'], [], 8],
+    kof96: ['214', ['p1', 'p2'], ['v1', 'v2', 'v3'], [], 8],
+    kof97: ['232', ['p1', 'p2'], ['v1', 'v2', 'v3'], [], 6],
+    samsho: ['045', ['p1', 'pg2'], ['v1', 'v2'], [], ['c1', 'c2', 'c3', 'c4', 'c51', 'c61']],
+    samsho2: ['063', ['p1'], ['v1', 'v2', 'v3', 'v4'], [], 8],
+    fatfury1: ['033', ['p1', 'p2'], ['v1', 'v2'], [], 4],
+    fatfury2: ['047', ['p1'], ['v1', 'v2'], [], 4, true],
+    fatfursp: ['058', ['p1', 'p2'], ['v1', 'v2', 'v3'], [], 6],
+    rbff1: ['095', ['p1', 'p2'], ['069-v1', '069-v2', 'v3'], [], ['069-c1', '069-c2', '069-c3', '069-c4', 'c5', 'c6', 'c7', 'c8']],
+    aof: ['044', ['p1'], ['v2', 'v4'], [], 4, true],
+    aof2: ['056', ['p1'], ['v1', 'v2', 'v3'], [], 8],
+    lastblad: ['234', ['p1', 'p2'], ['v1', 'v2', 'v3', 'v4'], [], 6],
+    wakuwak7: ['225', ['p1', 'p2'], ['v1', 'v2'], [], 6],
+    blazstar: ['239', ['p1', 'p2'], ['v1', 'v2'], [], 8],
+    gpilots: ['020', ['p1', 'p2'], ['v11', 'v12'], ['v21'], 4],
+    viewpoin: ['051', ['p1'], ['v2', 'v4'], [], 2, true],
+    alpham2: ['007', ['p1', 'p2'], ['v1', 'v2'], [], 4],
+    shocktro: ['238', ['pg1', 'p2'], ['v1', 'v2'], [], 8],
+    nam1975: ['001', ['p1'], ['v11'], ['v21', 'v22', 'v23'], 6],
+    mutnat: ['014', ['p1'], ['v1', 'v2'], [], 4],
+    sengoku: ['017', ['p1', 'p2'], ['v1', 'v2'], [], 4],
+    sengoku2: ['040', ['p1'], ['v1', 'v2'], [], 4, true],
+    twinspri: ['224', ['p1'], ['v1', 'v2'], [], 4],
+    kotm: ['016', ['p1', 'p2'], ['v1', 'v2'], [], 4],
+    bjourney: ['022', ['p1'], ['v11'], ['v22'], 4],
+    crsword: ['037', ['p1'], ['v1'], [], 4],
+    puzzledp: ['202', ['p1'], ['v1'], [], 2],
+    neobombe: ['093', ['p1'], ['v1', 'v2'], [], 4],
+    miexchng: ['231', ['p1'], ['v1'], [], 4],
+    turfmast: ['200', ['p1'], ['v1', 'v2', 'v3', 'v4'], [], 2],
+    ssideki: ['052', ['p1'], ['v1'], [], 2, true],
+    bstars: ['002', ['pg'], ['v11', 'v12', 'v13', 'v14'], ['v21'], 6],
+    ridhero: ['006', ['p1'], ['v11', 'v12'], ['v21', 'v22', 'v23', 'v24'], 4],
+    lresort: ['024', ['p1'], ['v1', 'v2'], [], 4],
+    ncombat: ['009', ['pg1'], ['v11', 'v12', 'v13'], ['v21'], 6],
+  }).map(([id, spec]) => neoCart(NEO_CARTS.find((b) => b.id === id), ...spec)),
   {
     Board: Shinobi,
     chips: [['a4', 0x10000, [/^shinobi\.a4$/]], ['a1', 0x10000, [/^shinobi\.a1$/]], ['p3', 0x10000, [/^epr11283/]], ['p4', 0x10000, [/^epr11281/]],
@@ -2331,6 +2729,19 @@ const BOARDS = [
       [[94, 90], [95, 91], [96, 92], [97, 93]].forEach(([e, o], k) => pair(sprites, c[`s${e}`], c[`s${o}`], k * 0x20000));
       return { main, tiles: cat(c.b9, c.b10, c.b11), sprites, sound: c.a7, samples: [c.a8, c.a9] };
     },
+  },
+  {
+    // Alien Syndrome, set 4 (System 16B, unprotected): chips named with or without the "epr-".
+    Board: AlienSyndrome,
+    chips: [...[[83, 'a4'], [80, 'a1'], [84, 'a5'], [81, 'a2'], [85, 'a6'], [82, 'a3']].map(([n, at]) => [at, 0x8000, [new RegExp(`(^|-)110${n}\\.${at}$`)]]),
+      ...[[2, 'b9'], [3, 'b10'], [4, 'b11'], [9, 'b1'], [10, 'b2'], [11, 'b3'], [12, 'b4'], [13, 'b5'], [14, 'b6'], [15, 'b7'], [16, 'b8'], [23, 'a7'], [24, 'a8'], [25, 'a9'], [26, 'a10']]
+        .map(([n, at]) => [at, at[0] === 'b' ? 0x10000 : 0x8000, [new RegExp(`(^|-)107${String(n).padStart(2, '0')}\\.${at}$`)]])],
+    assemble: (c) => ({
+      main: cat(interleave(c.a4, c.a1), interleave(c.a5, c.a2), interleave(c.a6, c.a3)),
+      tiles: cat(c.b9, c.b10, c.b11),
+      sprites: cat(interleave(c.b5, c.b1), interleave(c.b6, c.b2), interleave(c.b7, c.b3), interleave(c.b8, c.b4)),
+      sound: c.a7, samples: [c.a8, c.a9, c.a10],
+    }),
   },
   {
     // Altered Beast: the MAME 2003 set (11704/11705 program with the unencrypted 11671 sound program).
@@ -2458,8 +2869,10 @@ const BOARDS = [
       },
     };
   }),
-  {
-    Board: Qbert,
+  // Super Q*bert shares Q*bert's chip names: told apart by its program ROM.
+  ...[SuperQbert, Qbert].map((Board) => ({
+    Board,
+    test: (c) => (crc32(c.rom0) === 0x61260A7E) === (Board === SuperQbert),
     chips: [['rom0', 0x2000, [/^qb-rom0/]], ['rom1', 0x2000, [/^qb-rom1/]], ['rom2', 0x2000, [/^qb-rom2/]], ['snd1', 0x800, [/^qb-snd1/]], ['snd2', 0x800, [/^qb-snd2/]],
       ['bg0', 0x1000, [/^qb-bg0/]], ['bg1', 0x1000, [/^qb-bg1/]], ['fg0', 0x2000, [/^qb-fg0/]], ['fg1', 0x2000, [/^qb-fg1/]], ['fg2', 0x2000, [/^qb-fg2/]], ['fg3', 0x2000, [/^qb-fg3/]]],
     assemble: (c) => {
@@ -2468,7 +2881,7 @@ const BOARDS = [
       sound.set(c.snd1, 0xF000); sound.set(c.snd2, 0xF800);
       return { main, sound, tiles: cat(c.bg0, c.bg1), sprites: cat(c.fg3, c.fg2, c.fg1, c.fg0) };
     },
-  },
+  })),
   ...[
     // Irem M72 family: [Board, program [file, offset, 'even'|'odd', reload offset?], sound, sprites, tiles1, tiles2, samples, sprites2]
     [RType, [['rt_r-l0-', 0, 'even'], ['rt_r-h0-', 0, 'odd'], ['rt_r-l1-', 0x20000, 'even', 0xE0000], ['rt_r-h1-', 0x20000, 'odd', 0xE0000]], null,
@@ -2540,7 +2953,58 @@ function cpsEntry([Board, ...rest]) {
       // Sound program: the first 32K at 0, the rest banked in from 10000.
       const z = new Uint8Array(0x18000), sr = c[sound];
       z.set(sr.subarray(0, 0x8000), 0); z.set(sr.subarray(0x8000, 0x10000), 0x10000);
-      return { main, gfx: g, sound: z, samples: samples ? cat(c[samples[0]], c[samples[1]]) : null };
+      let oki = null;
+      if (samples) { oki = new Uint8Array(0x40000); oki.set(cat(...samples.map((n) => c[n])).subarray(0, 0x40000)); }
+      return { main, gfx: g, sound: z, samples: oki };
+    },
+  };
+}
+
+// A Neo Geo cartridge from its chip names (see the table above). Chips may be named
+// NNN-x1.bin, NNN-x1.rom or with MAME's NNN-x1.<socket> extensions.
+function neoCart(Board, num, prog, va, vb, cs, split = false) {
+  const full = (n) => (n.includes('-') ? n : `${num}-${n}`);
+  const name = (n) => new RegExp(`^${full(n).replace('.', '\\.')}\\.\\w+$`);
+  const cNames = typeof cs === 'number' ? Array.from({ length: cs }, (_, i) => `c${i + 1}`) : cs;
+  const chips = [
+    ['bios', 0x20000, [/^sp-s2\.sp1$/]], ['sfix', 0x20000, [/^sfix\.sfx$/]], ['zoom', 0x10000, [/^000-lo\.lo$/, /^mamelo\.lo$/]],
+    ...prog.map((n) => [`p_${n}`, null, [name(n)]]),
+    ['s1', null, [name('s1')]], ['m1', null, [name('m1')]],
+    ...[...va, ...vb].map((n) => [`v_${n}`, null, [name(n)]]),
+    ...cNames.map((n) => [`c_${n}`, null, [name(n)]]),
+  ];
+  return {
+    Board,
+    chips,
+    assemble: (c) => {
+      const swapWords = (r) => { const o = new Uint8Array(r.length); for (let i = 0; i < r.length; i += 2) { o[i] = r[i + 1]; o[i + 1] = r[i]; } return o; };
+      // The program: P ROMs one after another. A 2 MB P1 alone may hold its halves in either
+      // order; the one with the cartridge header ("NEO-GEO" at 100) first is right.
+      let p = cat(...prog.map((n) => swapWords(c[`p_${n}`])));
+      const header = (r) => String.fromCharCode(...r.subarray(0x100, 0x107)) === 'NEO-GEO';
+      if (!header(p) && p.length >= 0x200000) {
+        const h = p.length / 2, sw = cat(p.subarray(h), p.subarray(0, h));
+        if (header(sw)) p = sw;
+      }
+      // Sprite tiles: each C ROM pair interleaved byte by byte, pair k at k times the first pair's size.
+      // Some early cartridges' 2 MB chips answer with their halves 4 MB apart: the first halves of
+      // the 2 MB pairs come first, then their second halves from 4 MB, then any smaller pairs from 8 MB.
+      const pieces = [];
+      const span = c[`c_${cNames[0]}`].length * 2, pairs = cNames.length / 2;
+      for (let k = 0; k < pairs; k++) {
+        const a = c[`c_${cNames[k * 2]}`], b = c[`c_${cNames[k * 2 + 1]}`];
+        if (split && a.length === 0x200000) {
+          pieces.push([k * 0x200000, a.subarray(0, 0x100000), b.subarray(0, 0x100000)]);
+          pieces.push([0x400000 + k * 0x200000, a.subarray(0x100000), b.subarray(0x100000)]);
+        } else pieces.push([split ? 0x800000 + (k - pairs + 1) * a.length * 2 : k * span, a, b]);
+      }
+      const spr = new Uint8Array(Math.max(...pieces.map(([at, a]) => at + a.length * 2)));
+      for (const [at, a, b] of pieces) for (let i = 0; i < a.length; i++) { spr[at + i * 2] = a[i]; spr[at + i * 2 + 1] = b[i]; }
+      const v = cat(...va.map((n) => c[`v_${n}`]));
+      return {
+        bios: swapWords(c.bios), sfix: c.sfix, zoom: c.zoom, p, s: c.s1, m: c.m1, v,
+        vb: vb.length ? cat(...vb.map((n) => c[`v_${n}`])) : undefined, c: spr,
+      };
     },
   };
 }
@@ -2721,18 +3185,19 @@ function cat(...parts) {
 // first board whose chips are all present, or throws.
 export function identify(files) {
   const names = Object.keys(files);
-  for (const { Board, chips, assemble } of BOARDS) {
+  for (const { Board, chips, assemble, test } of BOARDS) {
     const found = {};
     for (const [role, size, patterns] of chips) {
       const name = names.find((n) => (size === null || files[n].length === size) && patterns.some((p) => p.test(n)));
       if (!name) break;
       found[role] = files[name];
     }
-    if (Object.keys(found).length === chips.length) return { Board, roms: assemble(found) };
+    if (Object.keys(found).length === chips.length && (!test || test(found))) return { Board, roms: assemble(found) };
   }
   throw new Error("this isn't a supported ROM set (see Games for the supported file names)");
 }
 
-export const SUPPORTED = [...new Set(BOARDS.map((b) => b.Board.title))];
+// (Not the built-in Snake: it comes with the app.)
+export const SUPPORTED = [...new Set(BOARDS.filter((b) => !b.Board.builtIn).map((b) => b.Board.title))];
 // The MAME set name each board expects (its id), for the "upload" hint.
 export const ROM_FILES = Object.fromEntries(BOARDS.map((b) => [b.Board.title, `${b.Board.id}.zip`]));

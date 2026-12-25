@@ -167,7 +167,7 @@ export class Kangaroo {
 
   runFrame() {
     for (let line = 0; line < LINES; line++) {
-      if (line === TOP + H) { this.render(); this.cpu.irq = true; this.snd.irq = true; }
+      if (line === TOP + H) { if (!this.skipVideo) this.render(); this.cpu.irq = true; this.snd.irq = true; }
       this.cycleCarry += LINE_CYCLES;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.soundCarry += LINE_CYCLES;

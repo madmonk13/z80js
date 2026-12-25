@@ -281,7 +281,7 @@ export class Mappy {
       if (line === VBLANK_LINE) {
         if (this.latch[1]) this.main.irq = true;
         if (this.latch[0] && !this.subReset) this.sub.irq = true;
-        this.render();
+        if (!this.skipVideo) this.render();
       }
       if (line === VBLANK_LINE + 1 && this.latch[4]) { this.runIo(0); this.runIo(1); }
       this.main.run(LINE_CYCLES);

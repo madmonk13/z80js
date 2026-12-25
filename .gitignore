@@ -8,3 +8,6 @@ roms/
 *-sample.wav
 # Claude Code tool settings (kept local)
 .claude/
+
+# The built-in Snake set is ours (homebrew): keep it.
+!src/snake/snake.zip

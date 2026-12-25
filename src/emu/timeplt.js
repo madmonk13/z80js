@@ -198,7 +198,7 @@ export class TimePilot {
         this.sound.sample();
       }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   // ---------------------------------------------------------------- video

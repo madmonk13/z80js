@@ -283,3 +283,44 @@ export class Anteater extends SternStick {
 Anteater.id = 'anteater'; Anteater.title = 'Anteater';
 Anteater.fireBit = 0x01;
 Anteater.switches = [{ id: 'lives', label: 'Lives', options: [['3', 0x01], ['5', 0x00]], default: 0x01 }];
+
+// ---------------------------------------------------------------- more games on these boards
+
+// Konami's The End (1980) and Comsoft's Atlantis (1981): Scramble's board and map, without
+// its protection device.
+export class TheEnd extends Scramble {
+  constructor(roms) { super(roms); this.button2 = undefined; this.buttons = 1; this.sound.gain *= 0.3; }
+  protection() { return 0; }
+}
+TheEnd.id = 'theend'; TheEnd.title = 'The End';
+TheEnd.switches = Scramble.switches;
+
+export class Atlantis extends Scramble {
+  protection() { return 0; }
+  // There's no 1 coin 1 credit setting for coin A: the coin goes in slot B, which gives 1 a coin.
+  setInputs(s) { super.setInputs({ ...s, coin: false }); if (s.coin) this.in0 &= ~0x40; }
+}
+Atlantis.id = 'atlantis'; Atlantis.title = 'Battle of Atlantis';
+Atlantis.switches = Scramble.switches;
+
+// Stern's graphics ROMs on these boards have address lines 7, 8 and 10 rewired.
+const sternGfx = (gfx) => unscramble(gfx, (i) => (i & 0xA7F)
+  | (((bit(i, 1) & bit(i, 8)) | ((1 ^ bit(i, 1)) & bit(i, 10))) << 7)
+  | ((bit(i, 7) ^ (bit(i, 1) & (bit(i, 7) ^ bit(i, 10)))) << 8)
+  | (((bit(i, 1) & bit(i, 7)) | ((1 ^ bit(i, 1)) & bit(i, 8))) << 10));
+
+// Lost Tomb: two sticks (move, and shoot that way) and a whip. Here fire shoots the way
+// the explorer moves. IN0: starts, the moving stick, coins. IN1: lives, the firing stick,
+// the whip. IN2: coinage (1 coin 1 credit), demo sounds on.
+export class LostTomb extends SuperCobra {
+  constructor(roms) { super({ ...roms, gfx: sternGfx(roms.gfx) }); this.controls = 'four-way'; this.button2 = 'Whip'; this.sound.gain *= 0.2; }
+  setInputs(s) {
+    const d = (s.up ? 0x04 : 0) | (s.down ? 0x08 : 0) | (s.right ? 0x10 : 0) | (s.left ? 0x20 : 0);
+    this.in0 = 0xFF & ~((s.start2 ? 0x01 : 0) | (s.start1 ? 0x02 : 0) | d | (s.coin ? 0x80 : 0));
+    this.in1 = 0xFF & ~((0x03 & ~this.lives) | (s.fire ? d : 0) | (s.fire2 ? 0x40 : 0));
+    this.in2 = 0xFF & ~0x04 & ~0x08 & ~0x02 | 0x02;
+  }
+}
+LostTomb.id = 'losttomb'; LostTomb.title = 'Lost Tomb';
+LostTomb.switches = [{ id: 'lives', label: 'Lives', options: [['3', 0x01], ['5', 0x02]], default: 0x01 }];
+

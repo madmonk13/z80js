@@ -104,7 +104,7 @@ export class RocNRope {
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.tp.run(1 / REFRESH / LINES);
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   render() {

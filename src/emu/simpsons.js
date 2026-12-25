@@ -199,7 +199,7 @@ export class Simpsons {
     const samples = RATE / REFRESH / LINES, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
       if (line === VBLANK) {
-        this.render();
+        if (!this.skipVideo) this.render();
         if (this.sprites.dmaEnabled) { this.objDma(); this.firqAt = line + 1; }   // done about 30 us later
         if (this.tiles.irqEnabled) this.cpu.irq = true;
       }

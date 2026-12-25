@@ -9,6 +9,7 @@ import { store } from './shared.js';
 const INDEX = 'library';
 const ROM = 'rom:';
 const LAST = 'lastRomId';
+export const SNAKE_ID = 'snake';     // the built-in game (src/snake): never stored
 
 function fromBase64(s) {
   const bin = atob(s);
@@ -127,7 +128,13 @@ export const library = {
 
   // Bytes used by stored ROM sets.
   usage() { return readIndex().reduce((n, e) => n + (e.size || 0), 0); },
+
+  // The Neo Geo BIOS set (neogeo.zip), kept apart from the games: Neo Geo
+  // sets that come without the BIOS files borrow them from it.
+  async setBios(bytes) { askPersist(); await dbPut(BIOS_ID, bytes); },
+  async bios() { try { const v = await dbGet(BIOS_ID); return v ? new Uint8Array(v) : null; } catch { return null; } },
 };
+const BIOS_ID = 'bios:neogeo';
 
 // ---------------------------------------------------------------- ROM sets served beside the app
 
@@ -183,11 +190,11 @@ function sizeLabel(bytes) {
 // Removing takes two taps. Sets served beside the app show a download arrow
 // (onKeep copies one to the device) until kept; then their ✕ removes the
 // device copy and they go back to streaming.
-export function renderLibrary(el, { titles, files = {}, showAll = true, currentId, currentFile, onPlay, onRemove, onAdd, onServer, onKeep }) {
+export function renderLibrary(el, { titles, files = {}, showAll = true, currentId, currentFile, onPlay, onRemove, onAdd, onServer, onKeep, onSnake }) {
   el.textContent = '';
-  const row = (label, detail, { entry, missing, file } = {}) => {
+  const row = (label, detail, { entry, missing, file, builtIn } = {}) => {
     const li = document.createElement('li');
-    li.className = 'cart-item' + ((entry && entry.id === currentId) || (file && file === currentFile) ? ' playing' : '') + (missing ? ' missing' : '');
+    li.className = 'cart-item' + ((entry && entry.id === currentId) || (file && file === currentFile) || (builtIn && currentId === SNAKE_ID) ? ' playing' : '') + (missing ? ' missing' : '');
     const play = document.createElement('button');
     play.className = 'cart-play';
     const name = document.createElement('b');
@@ -195,7 +202,7 @@ export function renderLibrary(el, { titles, files = {}, showAll = true, currentI
     const meta = document.createElement('small');
     meta.textContent = detail;
     play.append(name, meta);
-    play.addEventListener('click', () => (entry ? onPlay(entry) : file ? onServer(file) : onAdd()));
+    play.addEventListener('click', () => (builtIn ? onSnake() : entry ? onPlay(entry) : file ? onServer(file) : onAdd()));
     li.append(play);
     if (entry) li.append(removeButton(entry, label, onRemove, onServerToo(entry)));
     else if (file) li.append(keepButton(file, label, onKeep));
@@ -222,8 +229,11 @@ export function renderLibrary(el, { titles, files = {}, showAll = true, currentI
   const have = sorted.filter((t) => entries.some((e) => e.mapper === t) || served[t]);
   // Sets that aren't a known game (shouldn't happen, but keep them reachable) go with the uploaded ones.
   const others = entries.filter((x) => !titles.includes(x.mapper));
-  const uploaded = [...have.map((t) => ({ title: t })), ...others.map((e) => ({ title: e.name, entry: e }))].sort((a, b) => byTitle(a.title, b.title));
-  for (const { title, entry } of uploaded) {
+  // The built-in Snake is always there, in its place in the list.
+  const uploaded = [...have.map((t) => ({ title: t })), ...others.map((e) => ({ title: e.name, entry: e })), { title: 'Snake', builtIn: true }]
+    .sort((a, b) => byTitle(a.title, b.title));
+  for (const { title, entry, builtIn } of uploaded) {
+    if (builtIn) { row(title, currentId === SNAKE_ID ? 'Playing' : 'Built in', { builtIn }); continue; }
     if (entry) { row(entry.name, detail(entry), { entry }); continue; }
     const sets = entries.filter((e) => e.mapper === title);
     // Two sets for one game (a clone, say) are told apart by file name.

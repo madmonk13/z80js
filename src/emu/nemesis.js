@@ -157,7 +157,7 @@ export class Salamander {
   runFrame() {
     const main = CPU_CLOCK / REFRESH / LINES, snd = SOUND_CLOCK / REFRESH / LINES, samples = RATE / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
-      if (line === VBLANK) { this.render(); if (this.irqOn) this.cpu.irq = 1; }
+      if (line === VBLANK) { if (!this.skipVideo) this.render(); if (this.irqOn) this.cpu.irq = 1; }
       this.cycleCarry += main;
       this.cycleCarry -= this.cpu.run(Math.floor(this.cycleCarry));
       this.ym.timers(1 / REFRESH / LINES);

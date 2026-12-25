@@ -271,7 +271,7 @@ export class Dec0 {
     const samples = RATE / REFRESH / LINES, dt = 1 / REFRESH / LINES;
     for (let line = 0; line < LINES; line++) {
       this.line = line;
-      if (line === TOP + H) { this.render(); this.finish(); this.raise(6); this.frameCount = (this.frameCount + 1) >>> 0; }
+      if (line === TOP + H) { if (!this.skipVideo) this.render(); this.finish(); this.raise(6); this.frameCount = (this.frameCount + 1) >>> 0; }
       // The 8751 answers a command with IRQ 5 a little later (the game needs that delay).
       if (this.mcuPending) { this.mcuPending = 0; this.raise(5); }
       this.cycleCarry += mainLine;
@@ -371,7 +371,7 @@ export class Dec0 {
     if (pri & 2) this.drawSprites(8, trans ^ 8); else this.drawSprites(0, 0);
     this.playfield(0, 'trans');
   }
-  finish() { if (this.rotated) rotate270(this.native, W, H, this.frame); }
+  finish() { if (this.rotated && !this.skipVideo) rotate270(this.native, W, H, this.frame); }
 }
 
 // ---------------------------------------------------------------- RoboCop

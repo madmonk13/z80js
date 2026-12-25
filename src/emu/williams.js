@@ -266,8 +266,8 @@ export class Williams {
       // Draw each line as the beam passes it: the games erase and redraw
       // objects just behind the beam, so a whole-frame snapshot catches some
       // of them half-drawn.
-      if (line >= TOP && line < TOP + H) this.renderLine(line - TOP);
-      if (line === LINES - 1 && this.native) rotate270(this.native, W, H, this.frame);
+      if (line >= TOP && line < TOP + H && !this.skipVideo) this.renderLine(line - TOP);
+      if (line === LINES - 1 && this.native && !this.skipVideo) rotate270(this.native, W, H, this.frame);
       this.sampleCarry += SAMPLES_PER_LINE;
       while (this.sampleCarry >= 1) {
         this.sampleCarry -= 1;
@@ -543,3 +543,27 @@ Colony7.switches = [
 Mayday.id = 'mayday';
 Mayday.title = 'Mayday';
 Mayday.switches = [];
+
+// Alien Arena (Duncan Brown, 1985): Joust's board with both players' 8-way
+// sticks and two buttons multiplexed through IN0 (player 1 when the PIA's CB2
+// is set). It has no sound program: the sound CPU idles.
+export class AlienArena extends Williams {
+  constructor(roms) {
+    super(roms);
+    this.controls = 'eight-way';
+    this.buttons = 2;
+    this.muxed = 2;
+  }
+  // IN0: up, down, left, right, start 1, start 2, buttons 1 and 2. IN2: coin.
+  setInputs(s) {
+    const starts = (s.start1 ? 0x10 : 0) | (s.start2 ? 0x20 : 0);
+    this.in3 = (s.up ? 0x01 : 0) | (s.down ? 0x02 : 0) | (s.left ? 0x04 : 0) | (s.right ? 0x08 : 0) | starts
+      | (s.fire ? 0x40 : 0) | (s.fire2 ? 0x80 : 0);
+    this.in4 = 0;
+    this.in0 = starts; this.in1 = 0;
+    this.in2 = s.coin ? 0x10 : 0;
+  }
+}
+AlienArena.id = 'alienar';
+AlienArena.title = 'Alien Arena';
+AlienArena.switches = [];

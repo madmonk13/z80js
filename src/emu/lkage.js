@@ -202,7 +202,7 @@ export class LegendOfKage {
       this.sampleCarry += samples;
       while (this.sampleCarry >= 1) { this.sampleCarry -= 1; this.sound.sample(); }
     }
-    this.render();
+    if (!this.skipVideo) this.render();
   }
 
   render() {

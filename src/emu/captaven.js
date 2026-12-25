@@ -200,7 +200,7 @@ export class CaptainAmerica {
         this.cpu.irq = 1;
       }
       if (line === VBLANK) {
-        this.render();
+        if (!this.skipVideo) this.render();
         this.spriteBuf.set(this.spriteRam);
         this.cpu.irq = 1;
         this.frameNo = (this.frameNo + 1) | 0;

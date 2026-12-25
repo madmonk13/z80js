@@ -12,7 +12,7 @@
 import { Z80 } from './z80.js';
 import { AY8910 } from './ay8910.js';
 import { SoundMix, RATE } from './mixer.js';
-import { decodeTiles, promPalette, run } from './video.js';
+import { decodeTiles, promPalette, run, rotate90 } from './video.js';
 import { defaultSwitches } from './pacman.js';
 import { capture, apply } from './state.js';
 
@@ -175,7 +175,7 @@ export class CrazyClimber {
   runFrame() {
     this.climb++;
     for (let line = 0; line < LINES; line++) {
-      if (line === 240) { this.render(); if (this.nmiOn) this.cpu.nmi(); }
+      if (line === 240) { if (!this.skipVideo) this.render(); if (this.nmiOn) this.cpu.nmi(); }
       this.cycleCarry += LINE_CYCLES;
       const n = Math.floor(this.cycleCarry);
       this.cycleCarry -= this.cpu.run(n);
@@ -252,3 +252,39 @@ CrazyClimber.switches = [
   { id: 'lives', label: 'Lives', options: [['3', 0x00], ['4', 0x01], ['5', 0x02], ['6', 0x03]], default: 0x00 },
   { id: 'bonus', label: 'Bonus', options: [['30K', 0x00], ['50K', 0x40]], default: 0x00 },
 ];
+
+// Crazy Kong (1981, Falcon): the Crazy Climber board, unencrypted, with its RAM at
+// 6000-6BFF and one joystick (Jump on the button).
+export class CrazyKong extends CrazyClimber {
+  constructor(roms) {
+    super(roms);
+    this.ops = roms.main;
+    this.twinStick = false; this.controls = 'four-way'; this.buttons = 1; this.button2 = undefined;
+    this.moveName = undefined; this.aimName = undefined;
+    this.ram2 = new Uint8Array(0xC00);
+    // A vertical monitor: the board draws a native picture, turned a quarter turn clockwise.
+    this.native = this.frame;
+    this.width = H; this.height = W;
+    this.frame = new Uint32Array(W * H);
+  }
+  runFrame() {
+    const out = this.frame;
+    this.frame = this.native;
+    super.runFrame();
+    this.frame = out;
+    rotate90(this.native, W, H, out);
+  }
+  saveState() { return { ...super.saveState(), ram2: Array.from(this.ram2) }; }
+  loadState(s) { super.loadState(s); if (s.ram2) this.ram2.set(s.ram2); }
+  reset() { super.reset(); this.ram2?.fill(0); }
+  read(a) { return a >= 0x6000 && a < 0x6C00 ? this.ram2[a - 0x6000] : super.read(a); }
+  write(a, v) { if (a >= 0x6000 && a < 0x6C00) this.ram2[a - 0x6000] = v; else super.write(a, v); }
+  // IN0: the stick and jump (active high); IN2: coin, starts (active low).
+  setInputs(s) {
+    this.in0 = (s.up ? 1 : 0) | (s.down ? 2 : 0) | (s.left ? 4 : 0) | (s.right ? 8 : 0) | (s.fire ? 0x10 : 0);
+    this.in2 = 0xFF & ~((s.coin ? 0x01 : 0) | (s.start1 ? 0x04 : 0) | (s.start2 ? 0x08 : 0));   // (active low here)
+  }
+  applySwitches() { this.dsw = 0x00; }
+}
+CrazyKong.id = 'ckong'; CrazyKong.title = 'Crazy Kong';
+CrazyKong.switches = [];
